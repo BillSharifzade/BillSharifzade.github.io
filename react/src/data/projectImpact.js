@@ -59,7 +59,7 @@ export const projectImpact = {
     { kind: 'stack', label: 'Built with' },
   ],
   'rs-apilib': [
-    { kind: 'metric', label: 'Used by', value: 239, note: 'developers, free', grid: true, icon: 'users' },
+    { kind: 'metric', label: 'Tests', value: 297, note: 'covering the kernel, macros and every protocol, end to end', grid: true, icon: 'circle-check' },
     {
       kind: 'fanout',
       label: 'One handler',
@@ -71,4 +71,27 @@ export const projectImpact = {
     { kind: 'fact', label: 'Also generates', title: 'GraphQL, WSDL, OpenAPI 3.1', note: 'hand-written GraphQL parser, SDL and introspection', icon: 'sitemap' },
     { kind: 'stack', label: 'Built with' },
   ],
+}
+
+// Where a project's figures can be checked, shown in its Impact view and
+// listed in /llms.txt. Each link is pinned to the commit the figures were
+// read from, so it keeps pointing at the same lines.
+const GH = 'https://github.com/BillSharifzade'
+export const impactSources = {
+  tek: {
+    text: 'Load test: oha, 64 connections, release build',
+    href: `${GH}/tek/blob/e59a4beea00ec824c40ef952933bc1fd9b60a3fa/README.md?plain=1#L30`,
+  },
+  mintaka_web: {
+    text: 'Benchmark: the production host, 2 vCPU, oha',
+    href: `${GH}/mintaka_web/blob/33b56b79bb8d48958e49d88e60892395b5efb6d5/bench/results/2026-10-30-koinot-dyu-1.md`,
+  },
+  payment_system: {
+    text: 'Load test: 64 senders, 0 errors in ~180,000 transfers',
+    href: `${GH}/payment_system/blob/94b100318973330fecd5f42d831037231a3581c5/DESIGN.md?plain=1#L571`,
+  },
+  'rs-apilib': {
+    text: 'Status: v0.1.0, 297 tests',
+    href: `${GH}/rs-apilib/blob/efcbacf3b2f5c436c3cea73ff0cd2ef683e7d7c5/README.md?plain=1#L183`,
+  },
 }

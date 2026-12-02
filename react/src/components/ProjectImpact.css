@@ -52,7 +52,48 @@
   color: #ffffff;
 }
 
+/* Where the figures can be checked: a link beside the heading, cut short with
+   an ellipsis before it can push the back button. Narrow windows give it a
+   line of its own (below). */
+.pimpact__heading {
+  flex: none;
+}
+
+.pimpact__source {
+  display: inline-flex;
+  gap: 0.45em;
+  min-width: 0;
+  margin-right: auto;
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--pi-dim);
+  font-size: 0.72rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.pimpact__source-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.25);
+  text-underline-offset: 3px;
+}
+
+.pimpact__source:hover,
+.pimpact__source:focus-visible {
+  color: #ffffff;
+}
+
+.pimpact__source:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 .pimpact__back {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -624,6 +665,24 @@
   .pimpact {
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .pimpact__bar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .pimpact__source {
+    display: block;
+    order: 3;
+    flex-basis: 100%;
+    padding-left: 0;
+    border-left: 0;
+    white-space: normal;
+  }
+
+  .pimpact__source-text {
+    overflow: visible;
   }
 
   .pimpact__grid {

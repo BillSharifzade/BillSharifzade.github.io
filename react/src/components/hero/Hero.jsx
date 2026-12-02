@@ -28,7 +28,7 @@ const NODES = [
     sub: '6 protocols · 1 fn',
     p99: 0,
     source: 'Multi-Protocol API Framework',
-    detail: 'one #[operation] handler served as REST, GraphQL, JSON-RPC, SOAP, WebSocket and SSE; 239 developers use it.',
+    detail: 'one #[operation] handler served as REST, GraphQL, JSON-RPC, SOAP, WebSocket and SSE; 297 tests cover it.',
   },
   {
     id: 'axum',
@@ -56,7 +56,7 @@ const NODES = [
     sub: 'p99 95 ms',
     p99: 95,
     source: 'Payment System',
-    detail: 'a double-entry Postgres ledger: ~3,200 transfers a second at p99 95 ms, with 0 errors under load.',
+    detail: 'a double-entry Postgres ledger: ~3,200 transfers a second at p99 95 ms (64 senders, one machine), 0 errors in ~180,000 posts.',
   },
   {
     id: 'stream',
@@ -126,7 +126,7 @@ const PRINT_AFTER = 900
 // of the board that power on when the line prints.
 const SERVICES = [
   ['Mounted', '/skills', 'Rust, Linux, Go, Python, C, Zig', []],
-  ['Started', 'apiweave.service', '239 developers, 6 protocols', ['api']],
+  ['Started', 'apiweave.service', '6 protocols, 297 tests', ['api']],
   ['Started', 'tek.service', '1,000+ electricians, ~47k rps', ['axum', 'cache']],
   ['Started', 'payment-system.service', 'alpha, ~3,200 tx/s', ['ledger', 'stream']],
   ['Started', 'competency-matrix.service', '25+ companies', []],
@@ -481,7 +481,7 @@ const Fetch = memo(function Fetch({ upFor }) {
           ['Running', '70+ projects'],
           ['Load', `${building} builds in progress`],
           ['Users', '30+ companies'],
-          ['Packages', 'apiweave · 239 developers'],
+          ['Packages', 'apiweave · 6 protocols'],
         ].map(([k, v], i) => (
           <div key={k} style={{ '--i': i }}>
             <dt>{k}</dt>

@@ -133,7 +133,6 @@ export const experience = [
     title: 'Financial Automation Developer',
     company: 'Micro-Credit Organization',
     date: 'June 2020 - November 2026',
-    type: 'Ongoing',
     desc: 'Developed financial workflow automation systems, maintained existing infrastructure, and optimized operational processes.',
     summary: 'Years of automating a regulated financial business taught me that correctness and auditability come first. Writing scoring models and reports that auditors rely on made me careful, exact and pragmatic.',
     bullets: [

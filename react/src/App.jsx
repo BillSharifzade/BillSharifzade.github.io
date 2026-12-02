@@ -246,7 +246,7 @@ function App() {
           <SectionTitle text="About Me" />
           <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
             <p style={{ fontSize: '1.35rem', lineHeight: 1.75, color: 'var(--text-secondary)', marginBottom: '30px' }}>
-              <BlurHighlight text="I'm a middle [[backend architect]] with deep expertise in wide areas of engineering all-range systems. Currently working on cutting-edge projects in [[fintech, high-load systems]], [[AI]] creation and integration into systems. Controlling and monitoring the [[quality of the code]] and the team's work." />
+              <BlurHighlight text="I'm a [[backend architect]] with deep expertise in wide areas of engineering all-range systems. Currently working on cutting-edge projects in [[fintech, high-load systems]], [[AI]] creation and integration into systems. Controlling and monitoring the [[quality of the code]] and the team's work." />
             </p>
             <p style={{ fontSize: '1.25rem', lineHeight: 1.75, color: 'var(--text-secondary)' }}>
               <BlurHighlight text="My passion lies in creating [[robust, high-quality, long-term]], efficient solutions. I'm particularly interested in [[low-level programming]], ML, blockchain, architecturing [[enormous systems from scratch]]. Also have passion in maths, non-euclidean geometry, astrophysics and philosophy." />

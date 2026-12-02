@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
+import { impactSources } from '../data/projectImpact.js'
 import './ProjectImpact.css'
 
 // Where the six cells go, in order (see data/projectImpact.js).
@@ -223,12 +224,21 @@ export default function ProjectImpact({ project, cells, open, origin, onClose, b
   }
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
+  const source = impactSources[project.repo]
+
   return (
     <div className="pimpact" data-open={open ? '' : undefined} inert={!open}>
       <div className="pimpact__bar">
         <p className="pimpact__heading">
           <Icon name="chart-line" /> Impact
         </p>
+        {source && (
+          <a className="pimpact__source" href={source.href} target="_blank" rel="noopener noreferrer">
+            <span className="pimpact__source-text">{source.text}</span>
+            <span aria-hidden="true"> ↗</span>
+            <span className="sr-only"> (how it was measured, opens in a new tab)</span>
+          </a>
+        )}
         <button ref={backRef} type="button" className="pimpact__back" onClick={onClose}>
           <Icon name="chevron-left" /> Back to project
         </button>

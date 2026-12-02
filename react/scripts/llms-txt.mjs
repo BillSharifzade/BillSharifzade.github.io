@@ -23,7 +23,7 @@ import {
   dateLine,
 } from '../src/data/cv.js'
 import { CV_FORMATS } from '../src/data/cvFormats.js'
-import { projectImpact } from '../src/data/projectImpact.js'
+import { projectImpact, impactSources } from '../src/data/projectImpact.js'
 import { MINTAKA } from '../src/data/mintaka.js'
 import { SITE } from '../src/data/site.js'
 
@@ -67,6 +67,7 @@ function job(exp) {
 
 function project(p) {
   const impact = (projectImpact[p.repo] ?? []).map(impactLine).filter(Boolean)
+  const source = impactSources[p.repo]
   const lines = [
     `### ${p.name}`,
     '',
@@ -77,6 +78,7 @@ function project(p) {
     `- Code: ${p.href}`,
     ...(p.site ? [`- Live: ${p.site}`] : []),
     ...impact.map((line) => `- ${line}`),
+    ...(source ? [`- Evidence (${source.text}): ${source.href}`] : []),
   ]
   return lines.join('\n')
 }
