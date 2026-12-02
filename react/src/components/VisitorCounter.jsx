@@ -4,7 +4,17 @@ import './VisitorCounter.css'
 
 const API = 'https://abacus.jasoncameron.dev'
 const NAMESPACE = 'billsharifzade-github-io'
-const COUNTER_KEY = import.meta.env.DEV ? 'unique-visitors-dev' : 'unique-visitors'
+// Local runs count on their own key, so testing never inflates the real number.
+// That covers the dev server and a production build previewed on this machine
+// (`vite preview`, a headless browser): the build mode alone does not tell them apart.
+const LIVE_KEY = 'unique-visitors'
+const LOCAL_KEY = 'unique-visitors-dev'
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+function counterKey() {
+  return import.meta.env.DEV || LOCAL_HOSTS.includes(window.location.hostname) ? LOCAL_KEY : LIVE_KEY
+}
+
 const VISITED_FLAG = 'bs_uv_counted_v1'
 
 const formatter = new Intl.NumberFormat('en-US')
@@ -26,7 +36,7 @@ function markVisited() {
 }
 
 async function fetchValue(action, signal) {
-  const res = await fetch(`${API}/${action}/${NAMESPACE}/${COUNTER_KEY}`, { signal })
+  const res = await fetch(`${API}/${action}/${NAMESPACE}/${counterKey()}`, { signal })
   if (!res.ok) throw new Error(`abacus ${action}: ${res.status}`)
   const value = Number((await res.json())?.value)
   if (!Number.isFinite(value)) throw new Error('abacus: bad payload')

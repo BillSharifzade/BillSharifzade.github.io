@@ -50,6 +50,7 @@
 
 .hx__head {
   grid-area: head;
+  position: relative;
 }
 
 .hx__prompt {
@@ -109,6 +110,128 @@
 .hx__role i {
   font-style: normal;
   color: var(--hx-dim);
+}
+
+/* ---- Sound switch -------------------------------------------------------- */
+
+/* An equalizer at the end of the prompt line, its text lined up with the
+   reboot's below. It arrives with the script, so it is placed over the line
+   rather than in it: nothing moves when it appears. Its bars rest lit when
+   sound is on, dim while the browser waits for a click, flat when off, and
+   move with the sound while any plays (SoundSwitch.jsx writes them). */
+.hx-sound {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.76rem;
+  color: var(--hx-dim);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  animation: hx-sound-in 0.6s ease both;
+}
+
+@keyframes hx-sound-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hx-sound:hover,
+.hx-sound:focus-visible {
+  color: var(--hx-white);
+}
+
+.hx-sound__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  color: var(--hx-silver);
+}
+
+.hx-sound__bars i {
+  width: 2px;
+  height: 100%;
+  background: currentColor;
+  transform: scaleY(var(--rest));
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+.hx-sound__bars i:nth-child(1) {
+  --rest: 0.5;
+}
+
+.hx-sound__bars i:nth-child(2) {
+  --rest: 0.85;
+}
+
+.hx-sound__bars i:nth-child(3) {
+  --rest: 0.35;
+}
+
+.hx-sound__bars i:nth-child(4) {
+  --rest: 0.65;
+}
+
+.hx-sound[data-state='on'] .hx-sound__bars {
+  color: var(--hx-white);
+}
+
+.hx-sound[data-state='waiting'] .hx-sound__bars i {
+  opacity: 0.4;
+}
+
+.hx-sound[data-state='off'] .hx-sound__bars i {
+  transform: scaleY(0.16);
+}
+
+/* Following the sound frame by frame: no easing to lag behind it. */
+.hx-sound__bars[data-live] i {
+  transition: none;
+}
+
+/* A strike went by unheard: the switch lights up and its bars call three
+   times, in place (a note over the name would hide it on the very visit it
+   matters most). */
+.hx-sound[data-hint] {
+  color: var(--hx-white);
+}
+
+.hx-sound[data-hint] .hx-sound__bars i {
+  opacity: 1;
+  animation: hx-sound-call 1.4s ease-in-out 3;
+}
+
+@keyframes hx-sound-call {
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.hx-sound__tap {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hx-sound__click {
+    display: none;
+  }
+
+  .hx-sound__tap {
+    display: inline;
+  }
 }
 
 /* ---- Console ------------------------------------------------------------- */
@@ -175,6 +298,7 @@
 }
 
 .hx-tty__reboot:focus-visible,
+.hx-sound:focus-visible,
 .hx-btn:focus-visible,
 .hx-node:focus-visible {
   outline: 2px solid var(--hx-white);
@@ -1468,6 +1592,11 @@
   .hx-rec,
   .hx-node[data-on]::after {
     animation: none;
+  }
+
+  /* No sound for reduced motion (audio/sound.js), so nothing to switch. */
+  .hx-sound {
+    display: none;
   }
 
   .hx-live > span:nth-child(2) {

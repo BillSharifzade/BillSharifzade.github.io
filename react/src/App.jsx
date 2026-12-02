@@ -16,11 +16,14 @@ import ExperienceJourney from './components/ExperienceJourney.jsx'
 import SectionTitle from './components/SectionTitle.jsx'
 import NavLogo from './components/NavLogo.jsx'
 import './components/HobbyBackgrounds.css'
-import { CosmosArt, CraftArt, StrategyArt, WordsArt } from './components/HobbyArt.jsx'
+import { CosmosArt } from './components/HobbyArt.jsx'
+import { SpadeIcon, StrategyArt } from './components/HobbyStrategy.jsx'
+import { CraftArt } from './components/HobbyCraft.jsx'
+import { WordsArt } from './components/HobbyWords.jsx'
 import DownloadCvButton from './components/DownloadCvButton.jsx'
 import ScrollStack, { ScrollStackItem } from './components/ScrollStack.jsx'
 import WipTerminal from './components/WipTerminal.jsx'
-import VisitorCounter from './components/VisitorCounter.jsx'
+import SiteFooter from './components/SiteFooter.jsx'
 import { useHydrated } from './utils/useHydrated.js'
 import { usePauseOffscreen } from './utils/usePauseOffscreen.js'
 import './index.css'
@@ -330,10 +333,10 @@ function App() {
               <span className="hobby-word" aria-hidden="true">Strategy</span>
               <div className="hobby-content">
                 <h3 className="hobby-card-title">Strategy &amp; Play</h3>
-                <p className="hobby-card-desc">Competition and calculation — long-term planning on the board and split-second tactics on the server.</p>
+                <p className="hobby-card-desc">Competition and calculation — long-term planning on the board and weighing the odds in every hand of cards.</p>
                 <div className="hobby-chips">
                   <span className="hobby-chip"><Icon name="chess-knight" /> Chess</span>
-                  <span className="hobby-chip"><Icon name="crosshairs" /> Counter Strike 2</span>
+                  <span className="hobby-chip"><SpadeIcon /> Card games</span>
                 </div>
               </div>
               <figure className="hobby-plate" aria-hidden="true">
@@ -379,27 +382,7 @@ function App() {
         </div>
       </section>
 
-      <footer className="footer">
-        <div className="container">
-          <p>&copy; 2026 Sharifzoda Bilol. Crafted with cutting-edge web technologies.</p>
-          <p style={{ marginTop: '10px', color: 'var(--text-secondary)' }}>
-            Cisco CCNA • Cisco Certified Instructor • Microsoft AZ-900 / AI-900 • NASA Space Apps
-          </p>
-          <div className="footer-tags">
-            <a
-              className="secret-job"
-              href="https://bonnnieeee.github.io/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="I also work as solar knight for my Bonnie"
-            >
-              <Icon name="heart" /> Secret job
-              <span className="secret-job-tooltip">I also work as solar knight for my Bonnie</span>
-            </a>
-          </div>
-          <VisitorCounter />
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   )
 }

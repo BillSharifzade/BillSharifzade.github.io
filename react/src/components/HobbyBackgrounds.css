@@ -16,10 +16,10 @@
    hobby's word set large and hollow behind it all. */
 .scroll-stack-card.hobby-card {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     gap: 2.2rem;
-    height: 21rem;
+    height: 23rem;
     padding: 2.2rem;
     background:
         radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
@@ -84,7 +84,7 @@
 
     .hobby-plate {
         order: -1;
-        height: 170px;
+        height: 236px;
     }
 
     .hobby-word {

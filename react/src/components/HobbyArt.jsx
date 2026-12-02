@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
-import Icon from './Icon.jsx'
 import './HobbyArt.css'
 
-// The animated figures on the "Beyond the Code" cards. Everything here moves
-// by transform or opacity on the compositor, and pauses with its section when
-// it scrolls away (usePauseOffscreen). The galaxy is the one piece of script:
-// a canvas painted once, which CSS then turns.
+// The animated figures on the "Beyond the Code" cards: this one, and
+// HobbyStrategy, HobbyCraft and HobbyWords. Everything in them moves by
+// transform or opacity on the compositor, and pauses with its section when it
+// scrolls away (usePauseOffscreen). The galaxy is painted once on a canvas,
+// which CSS then turns.
 
 // ---- Cosmos: a barred spiral painted from ~13k stars -----------------------
 
@@ -144,101 +144,6 @@ export function CosmosArt() {
       <p className="cosmos-formula">
         R<sub>μν</sub> − ½Rg<sub>μν</sub> + Λg<sub>μν</sub> = <span>8πG⁄c⁴</span>T<sub>μν</sub>
       </p>
-    </div>
-  )
-}
-
-// ---- Strategy: a knight's circuit on a board in perspective -----------------
-
-// Counter-Strike's crosshair: four strokes around a gap, and a dot.
-function Crosshair() {
-  return (
-    <svg className="chess-crosshair" viewBox="0 0 40 40">
-      <path d="M20 4v10M20 26v10M4 20h10M26 20h10" />
-      <circle cx="20" cy="20" r="1.6" />
-    </svg>
-  )
-}
-
-export function StrategyArt() {
-  return (
-    <div className="hobby-bg hobby-bg--strategy" aria-hidden="true">
-      <div className="chess">
-        <div className="chess-board">
-          <span className="chess-surface" />
-          <span className="chess-target">
-            <span className="chess-lock">
-              <Crosshair />
-            </span>
-          </span>
-          <span className="chess-knight">
-            <span className="chess-ring" />
-            <span className="chess-shadow" />
-            <span className="chess-hop">
-              <span className="chess-piece">
-                <Icon name="chess-knight" />
-              </span>
-            </span>
-          </span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ---- Craft & Sound: a strum, and a scarf growing row by row -----------------
-
-export function CraftArt() {
-  return (
-    <div className="hobby-bg hobby-bg--craft" aria-hidden="true">
-      <div className="guitar">
-        <span className="guitar-hole" />
-        {[0, 1, 2, 3, 4, 5].map((s) => (
-          <span key={s} className="guitar-string" style={{ '--s': s }}>
-            <i />
-          </span>
-        ))}
-        <span className="guitar-note" style={{ '--n': 0 }}>♪</span>
-        <span className="guitar-note" style={{ '--n': 1 }}>♫</span>
-        <span className="guitar-note" style={{ '--n': 2 }}>♩</span>
-      </div>
-      <div className="knit">
-        <svg className="knit-yarn" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path d="M62 8 C 96 30, 98 66, 74 88" />
-        </svg>
-        <span className="knit-ball" />
-        <span className="knit-scarf">
-          <span className="knit-fabric" />
-        </span>
-        <span className="knit-needle knit-needle--l" />
-        <span className="knit-needle knit-needle--r" />
-      </div>
-    </div>
-  )
-}
-
-// ---- Words & Thought: a book turning its pages, a line typing itself --------
-
-const QUOTE = 'Love can save the universe'
-
-export function WordsArt() {
-  return (
-    <div className="hobby-bg hobby-bg--words" aria-hidden="true">
-      <p className="words-quote" style={{ '--chars': QUOTE.length }}>
-        <span>{QUOTE}</span>
-      </p>
-      <div className="words-scene">
-        <div className="book3d">
-          <span className="book3d-page book3d-page--l" />
-          <span className="book3d-page book3d-page--r" />
-          {[0, 1, 2].map((k) => (
-            <span key={k} className="book3d-leaf" style={{ '--k': k }}>
-              <i className="book3d-face book3d-face--front" />
-              <i className="book3d-face book3d-face--back" />
-            </span>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

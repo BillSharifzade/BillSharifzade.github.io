@@ -263,12 +263,18 @@ export const education = [
   },
 ]
 
+// The team's page on the Space Apps site (BilliBon, Dushanbe, 2026). The
+// footer's "NASA Space Apps" and the certification below link to it.
+export const SPACE_APPS_TEAM = 'https://www.spaceappschallenge.org/2026/find-a-team/billibon/'
+
+// `href` is for the page and llms.txt only: the CV exports pick their fields
+// in scripts/cv-json.mjs.
 export const certifications = [
   { name: 'CCNA — Cisco Certified Network Associate', issuer: 'Cisco' },
   { name: 'Cisco Certified Instructor', issuer: 'Cisco' },
   { name: 'AZ-900: Azure Fundamentals', issuer: 'Microsoft' },
   { name: 'AI-900: Azure AI Fundamentals', issuer: 'Microsoft' },
-  { name: 'Space Apps Challenge — Participant', issuer: 'NASA' },
+  { name: 'Space Apps Challenge — Participant', issuer: 'NASA', href: SPACE_APPS_TEAM },
   { name: 'Cloud Skill Badges', issuer: 'Google Cloud' },
   { name: 'Engineering Certification', issuer: 'Anthropic' },
   { name: 'Engineering Certification', issuer: 'OpenAI' },
@@ -281,4 +287,4 @@ export function certLine(c) {
 }
 
 export const interests =
-  'Astrophysics · Mathematics · Chess · Counter Strike 2 · Bodybuilding · Guitar · Knitting · Poems · Philosophy'
+  'Astrophysics · Mathematics · Chess · Card games · Bodybuilding · Guitar · Knitting · Poems · Philosophy'

@@ -18,8 +18,8 @@ import {
 } from './src/data/cv.js'
 import { CV_FORMATS } from './src/data/cvFormats.js'
 import { MINTAKA } from './src/data/mintaka.js'
-
-const SITE = 'https://billsharifzade.github.io/'
+import { SITE } from './src/data/site.js'
+import { renderLlmsTxt } from './scripts/llms-txt.mjs'
 
 function esc(s) {
   return String(s)
@@ -96,7 +96,9 @@ function renderFallback() {
     <h2>Education</h2>
     <ul>${edu}</ul>
     <h2>Certifications</h2>
-    <ul>${certifications.map((c) => `<li>${esc(certLine(c))}</li>`).join('')}</ul>
+    <ul>${certifications
+      .map((c) => `<li>${c.href ? `<a href="${esc(c.href)}">${esc(certLine(c))}</a>` : esc(certLine(c))}</li>`)
+      .join('')}</ul>
     <h2>Interests</h2>
     <p>${esc(interests)}</p>
   </div>
@@ -205,6 +207,8 @@ function seoFiles() {
 </urlset>
 `,
       })
+      // The site as plain Markdown, for the assistants the footer links to.
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: renderLlmsTxt() })
     },
   }
 }

@@ -1,0 +1,1206 @@
+/* ===== Words & Thought ==================================================== */
+
+/* Laid out like Craft & Sound: a stage with the plate's desktop proportions,
+   390 × 296, as large as fits the plate, with --px one stage unit. */
+.words-stage {
+    --px: calc(100cqw / 390);
+    position: absolute;
+    inset: 0;
+    width: min(100cqw, 131.757cqh);
+    height: min(75.897cqw, 100cqh);
+    margin: auto;
+    container-type: size;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+}
+
+.hobby-bg--words[data-painted] .words-stage {
+    opacity: 1;
+}
+
+/* ---- The book ------------------------------------------------------------- */
+
+.words-scene {
+    position: absolute;
+    inset: 0;
+    perspective: calc(720 * var(--px));
+    perspective-origin: calc(180 * var(--px)) calc(110 * var(--px));
+}
+
+.book {
+    --pw: calc(128 * var(--px));
+    --ph: calc(172 * var(--px));
+    --thick: calc(6 * var(--px));
+    position: absolute;
+    top: calc(180 * var(--px) - var(--ph) / 2);
+    left: calc(160 * var(--px) - var(--pw));
+    width: calc(2 * var(--pw));
+    height: var(--ph);
+    transform: rotateX(40deg) rotateZ(-4deg);
+    transform-style: preserve-3d;
+}
+
+/* The boards, a little larger than the pages, and the book's shadow. */
+.book-cover {
+    position: absolute;
+    inset: calc(-5 * var(--px)) calc(-6 * var(--px));
+    border-radius: calc(3 * var(--px));
+    background:
+        linear-gradient(90deg, transparent 49.2%, rgba(0, 0, 0, 0.6) 50%, transparent 50.8%),
+        radial-gradient(120% 140% at 10% 0%, #3c3c3c, #1a1a1a 55%, #0c0c0c);
+    box-shadow:
+        inset 0 0 0 calc(0.6 * var(--px)) rgba(255, 255, 255, 0.12),
+        calc(10 * var(--px)) calc(14 * var(--px)) calc(26 * var(--px)) rgba(0, 0, 0, 0.9);
+}
+
+/* The pages under the open ones: a block for each half, its top the page. */
+.book-block {
+    position: absolute;
+    top: 0;
+    width: var(--pw);
+    height: var(--ph);
+    transform: translateZ(var(--thick));
+    transform-style: preserve-3d;
+}
+
+.book-block--l {
+    left: 0;
+}
+
+.book-block--r {
+    left: var(--pw);
+}
+
+.book-page,
+.leaf-face {
+    position: absolute;
+    inset: 0;
+}
+
+.book-page canvas,
+.leaf-sheet canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The block's near side: the edges of the pages, falling into shadow. */
+.book-edge {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: var(--thick);
+    transform-origin: top;
+    transform: rotateX(-90deg);
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.55)),
+        repeating-linear-gradient(to bottom, #bdbdbd 0 calc(0.45 * var(--px)), #7a7a7a calc(0.45 * var(--px)) calc(0.9 * var(--px)));
+}
+
+.book-block--l .book-edge {
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.4)),
+        repeating-linear-gradient(to bottom, #c9c9c9 0 calc(0.45 * var(--px)), #858585 calc(0.45 * var(--px)) calc(0.9 * var(--px)));
+}
+
+/* Where the lifting leaf throws its shadow. */
+.book-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.25) 45%, transparent 85%);
+    opacity: 0;
+    animation: book-shade 13s infinite;
+}
+
+@keyframes book-shade {
+    0%,
+    74% {
+        opacity: 0;
+    }
+
+    79% {
+        opacity: 0.6;
+    }
+
+    83% {
+        opacity: 0.22;
+    }
+
+    86%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* ---- The line, typed ------------------------------------------------------- */
+
+/* One cycle of the book, 13 s: the line is typed (5–43%), rests, and at 74%
+   the leaf under it lifts with a copy of it and turns over (to 86%), leaving
+   a fresh page for the next. */
+
+/* Typed on its own sheet just above the leaf, over the right-hand page. */
+.book-live {
+    position: absolute;
+    top: 0;
+    left: var(--pw);
+    width: var(--pw);
+    height: var(--ph);
+    transform: translateZ(calc(var(--thick) + 0.8 * var(--px)));
+}
+
+.book-type {
+    position: absolute;
+    top: 31%;
+    left: 0;
+    width: 100%;
+    color: #141414;
+    font: 400 calc(11.5 * var(--px)) / 1.6 'JetBrains Mono', monospace;
+    text-align: center;
+    white-space: pre;
+}
+
+.type-line {
+    display: block;
+}
+
+/* Each line shows through a window one character wider at every key: the
+   window moves right while the line inside it moves back, so the line stays
+   put and only the window's edge travels. */
+.type-win {
+    position: relative;
+    display: inline-block;
+    overflow: hidden;
+    width: calc(var(--n) * 1ch);
+    vertical-align: top;
+}
+
+.type-ink {
+    display: block;
+}
+
+.type-win--1 {
+    animation: type-win-1 13s infinite;
+}
+
+.type-ink--1 {
+    animation: type-ink-1 13s infinite;
+}
+
+.type-win--2 {
+    animation: type-win-2 13s infinite;
+}
+
+.type-ink--2 {
+    animation: type-ink-2 13s infinite;
+}
+
+/* The windows close at 74%, as the copy on the leaf takes over. */
+@keyframes type-win-1 {
+    0%,
+    5% {
+        transform: translateX(-100%);
+        animation-timing-function: steps(13, end);
+    }
+
+    22% {
+        transform: translateX(0);
+        animation-timing-function: step-end;
+    }
+
+    74%,
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes type-ink-1 {
+    0%,
+    5% {
+        transform: translateX(100%);
+        animation-timing-function: steps(13, end);
+    }
+
+    22% {
+        transform: translateX(0);
+        animation-timing-function: step-end;
+    }
+
+    74%,
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes type-win-2 {
+    0%,
+    27% {
+        transform: translateX(-100%);
+        animation-timing-function: steps(12, end);
+    }
+
+    43% {
+        transform: translateX(0);
+        animation-timing-function: step-end;
+    }
+
+    74%,
+    100% {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes type-ink-2 {
+    0%,
+    27% {
+        transform: translateX(100%);
+        animation-timing-function: steps(12, end);
+    }
+
+    43% {
+        transform: translateX(0);
+        animation-timing-function: step-end;
+    }
+
+    74%,
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+/* The caret keeps pace with the windows, waits at the top of the fresh page,
+   and blinks whenever it waits. It is a box a line high and as wide as the
+   first line, with the bar at its left edge, so every move is a share of
+   itself; its keyframes are worked out from the typing's timings. */
+.type-caret {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 6.5ch);
+    width: 13ch;
+    height: 1.6em;
+    animation: type-caret 13s infinite;
+}
+
+.type-caret::before {
+    content: '';
+    position: absolute;
+    top: 0.25em;
+    left: 0;
+    width: calc(1.1 * var(--px));
+    height: 1.1em;
+    background: currentColor;
+}
+
+@keyframes type-caret {
+    0% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    4.08% {
+        transform: translate(0, 0);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    5% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: steps(13, end);
+    }
+
+    22% {
+        transform: translate(100%, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    24.5%,
+    27% {
+        transform: translate(3.846%, 100%);
+        opacity: 1;
+        animation-timing-function: steps(12, end);
+    }
+
+    43% {
+        transform: translate(96.154%, 100%);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    47.08% {
+        transform: translate(96.154%, 100%);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    51.15% {
+        transform: translate(96.154%, 100%);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    55.23% {
+        transform: translate(96.154%, 100%);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    59.31% {
+        transform: translate(96.154%, 100%);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    63.38% {
+        transform: translate(96.154%, 100%);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    67.46% {
+        transform: translate(96.154%, 100%);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    71.54% {
+        transform: translate(96.154%, 100%);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    74% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    78.08% {
+        transform: translate(0, 0);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    82.15% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    86.23% {
+        transform: translate(0, 0);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    90.31% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    94.38% {
+        transform: translate(0, 0);
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    98.46% {
+        transform: translate(0, 0);
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    100% {
+        transform: translate(0, 0);
+        opacity: 1;
+    }
+}
+
+/* ---- The leaf -------------------------------------------------------------- */
+
+/* Lifted a hair off the right-hand page, hinged at the spine. Lying there, or
+   on the left once turned, it looks just like the page under it, so it can
+   be put back without anyone seeing. */
+.book-leaf {
+    position: absolute;
+    top: 0;
+    left: var(--pw);
+    width: var(--pw);
+    height: var(--ph);
+    transform: translateZ(calc(var(--thick) + 0.4 * var(--px)));
+    transform-style: preserve-3d;
+}
+
+.leaf-in,
+.leaf-out {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+}
+
+.leaf-in {
+    left: 0;
+    width: calc(0.42 * var(--pw));
+    animation: leaf-in 13s infinite;
+}
+
+.leaf-out {
+    left: 100%;
+    width: calc(0.58 * var(--pw));
+    animation: leaf-out 13s infinite;
+}
+
+.leaf-face {
+    overflow: hidden;
+}
+
+.leaf-sheet {
+    position: absolute;
+    top: 0;
+    left: calc(var(--at) * var(--pw));
+    width: var(--pw);
+    height: var(--ph);
+}
+
+/* The leaf's copy of the line shows only while it turns. */
+.book-type--copy {
+    opacity: 0;
+    animation: type-copy 13s infinite;
+}
+
+@keyframes type-copy {
+    0% {
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    74% {
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    86%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Standing up, the page turns its face from the light. */
+.leaf-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.3));
+    opacity: 0;
+    animation: leaf-shade 13s infinite;
+}
+
+@keyframes leaf-shade {
+    0%,
+    74% {
+        opacity: 0;
+    }
+
+    80% {
+        opacity: 0.85;
+        animation-timing-function: step-end;
+    }
+
+    86%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* Each part's back, mirrored over its face, is shown from the moment the part
+   turns edge-on and away (worked out from the turn and the book's tilt:
+   78.4% for the outer part, which leads, 78.9% for the inner one) until the
+   leaf is put back. */
+.leaf-back {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scaleX(-1);
+}
+
+.leaf-back--in {
+    animation: leaf-back-in 13s infinite;
+}
+
+.leaf-back--out {
+    animation: leaf-back-out 13s infinite;
+}
+
+@keyframes leaf-back-in {
+    0% {
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    78.9% {
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    86%,
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes leaf-back-out {
+    0% {
+        opacity: 0;
+        animation-timing-function: step-end;
+    }
+
+    78.4% {
+        opacity: 1;
+        animation-timing-function: step-end;
+    }
+
+    86%,
+    100% {
+        opacity: 0;
+    }
+}
+
+/* The part by the spine turns over in one sweep, and is put back at 86%... */
+@keyframes leaf-in {
+    0%,
+    74% {
+        transform: rotateY(0deg);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1);
+    }
+
+    86% {
+        transform: rotateY(-180deg);
+        animation-timing-function: step-start;
+    }
+
+    100% {
+        transform: rotateY(0deg);
+    }
+}
+
+/* ...while the outer part leads it up and trails it down. */
+@keyframes leaf-out {
+    0%,
+    74% {
+        transform: rotateY(0deg);
+        animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+    }
+
+    76.5% {
+        transform: rotateY(-34deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    80.5% {
+        transform: rotateY(-4deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    83.5% {
+        transform: rotateY(28deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    86%,
+    100% {
+        transform: rotateY(0deg);
+    }
+}
+
+/* ---- The candle ------------------------------------------------------------ */
+
+/* At the back on the left, and the light the scene is seen by. The painting
+   is 60 × 104 with the wick at (30, 35) and the dish on the desk at y 98. */
+.candle {
+    position: absolute;
+    top: calc(4 * var(--px));
+    left: calc(40 * var(--px));
+    width: calc(60 * var(--px));
+    height: calc(104 * var(--px));
+}
+
+.candle > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* The flame (12 × 30, its foot at 6, 27) stands on the wick, flickers, and
+   leans in a slow draught. */
+.candle-flame {
+    position: absolute;
+    top: calc(7.6 * var(--px));
+    left: calc(24.6 * var(--px));
+    width: calc(12 * var(--px));
+    height: calc(30 * var(--px));
+    transform-origin: 50% 90%;
+    animation: candle-flicker 13s ease-in-out infinite;
+}
+
+.candle-flame canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Its light on everything, breathing with it. It reaches as far as it fades
+   (230 units from the flame), past the stage, so a plate of other proportions
+   shows no edge to it. */
+.candle-light {
+    position: absolute;
+    top: calc(-210 * var(--px));
+    left: calc(-160 * var(--px));
+    width: calc(470 * var(--px));
+    height: calc(464 * var(--px));
+    background: radial-gradient(
+        circle at calc(231 * var(--px)) calc(234 * var(--px)),
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.07) calc(36 * var(--px)),
+        rgba(255, 255, 255, 0.025) calc(120 * var(--px)),
+        transparent calc(230 * var(--px))
+    );
+    animation: candle-light 13s ease-in-out infinite;
+}
+
+@keyframes candle-flicker {
+    0% {
+        scale: 1.000 1.000;
+        rotate: 0.00deg;
+    }
+
+    3.27% {
+        scale: 1.020 0.971;
+        rotate: -0.32deg;
+    }
+
+    7.24% {
+        scale: 0.990 1.001;
+        rotate: -1.32deg;
+    }
+
+    9.56% {
+        scale: 0.985 1.011;
+        rotate: -1.93deg;
+    }
+
+    13.16% {
+        scale: 0.953 1.066;
+        rotate: -2.48deg;
+    }
+
+    17.43% {
+        scale: 0.952 1.083;
+        rotate: -2.08deg;
+    }
+
+    22.85% {
+        scale: 1.033 0.957;
+        rotate: -0.21deg;
+    }
+
+    25.53% {
+        scale: 1.016 0.966;
+        rotate: 0.79deg;
+    }
+
+    28.33% {
+        scale: 0.984 1.031;
+        rotate: 1.54deg;
+    }
+
+    32.33% {
+        scale: 1.016 0.959;
+        rotate: 1.74deg;
+    }
+
+    36.78% {
+        scale: 0.990 1.010;
+        rotate: 0.83deg;
+    }
+
+    40.47% {
+        scale: 1.011 0.992;
+        rotate: -0.30deg;
+    }
+
+    43.48% {
+        scale: 0.982 1.030;
+        rotate: -1.00deg;
+    }
+
+    48.09% {
+        scale: 1.015 0.990;
+        rotate: -0.89deg;
+    }
+
+    51.67% {
+        scale: 0.959 1.056;
+        rotate: 0.72deg;
+    }
+
+    54% {
+        scale: 0.979 1.044;
+        rotate: 1.95deg;
+    }
+
+    59.09% {
+        scale: 1.008 0.994;
+        rotate: 2.93deg;
+    }
+
+    63.2% {
+        scale: 0.998 1.014;
+        rotate: 1.52deg;
+    }
+
+    66.96% {
+        scale: 0.965 1.043;
+        rotate: -0.68deg;
+    }
+
+    71.3% {
+        scale: 0.953 1.089;
+        rotate: -2.77deg;
+    }
+
+    74.77% {
+        scale: 0.964 1.044;
+        rotate: -3.17deg;
+    }
+
+    77.53% {
+        scale: 1.011 0.966;
+        rotate: -2.52deg;
+    }
+
+    80.15% {
+        scale: 1.007 0.985;
+        rotate: -1.34deg;
+    }
+
+    82.62% {
+        scale: 0.993 1.013;
+        rotate: -0.08deg;
+    }
+
+    87.52% {
+        scale: 0.953 1.071;
+        rotate: 1.39deg;
+    }
+
+    90.91% {
+        scale: 0.965 1.074;
+        rotate: 1.21deg;
+    }
+
+    93.69% {
+        scale: 1.005 0.982;
+        rotate: 0.76deg;
+    }
+
+    97.83% {
+        scale: 0.998 0.987;
+        rotate: 0.11deg;
+    }
+
+    100% {
+        scale: 1 1;
+        rotate: 0.00deg;
+    }
+}
+
+@keyframes candle-light {
+    0% {
+        opacity: 1.00;
+    }
+
+    3.27% {
+        opacity: 0.81;
+    }
+
+    7.24% {
+        opacity: 0.89;
+    }
+
+    9.56% {
+        opacity: 0.87;
+    }
+
+    13.16% {
+        opacity: 0.97;
+    }
+
+    17.43% {
+        opacity: 1.00;
+    }
+
+    22.85% {
+        opacity: 0.80;
+    }
+
+    25.53% {
+        opacity: 0.86;
+    }
+
+    28.33% {
+        opacity: 0.93;
+    }
+
+    32.33% {
+        opacity: 0.80;
+    }
+
+    36.78% {
+        opacity: 0.91;
+    }
+
+    40.47% {
+        opacity: 0.89;
+    }
+
+    43.48% {
+        opacity: 0.97;
+    }
+
+    48.09% {
+        opacity: 0.84;
+    }
+
+    51.67% {
+        opacity: 0.98;
+    }
+
+    54% {
+        opacity: 0.97;
+    }
+
+    59.09% {
+        opacity: 0.89;
+    }
+
+    63.2% {
+        opacity: 0.95;
+    }
+
+    66.96% {
+        opacity: 0.97;
+    }
+
+    71.3% {
+        opacity: 1.00;
+    }
+
+    74.77% {
+        opacity: 0.96;
+    }
+
+    77.53% {
+        opacity: 0.86;
+    }
+
+    80.15% {
+        opacity: 0.90;
+    }
+
+    82.62% {
+        opacity: 0.94;
+    }
+
+    87.52% {
+        opacity: 1.00;
+    }
+
+    90.91% {
+        opacity: 0.98;
+    }
+
+    93.69% {
+        opacity: 0.86;
+    }
+
+    97.83% {
+        opacity: 0.86;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}
+
+/* ---- The hourglass --------------------------------------------------------- */
+
+/* Its frame of reference is its neck; the painting is 80 × 176 around it.
+   One cycle is two of the book's: the sand runs (to 85%), then the glass is
+   turned over (88–97%). The delay puts that turn just after a page has
+   turned, while the new page is still blank, and starts the sand part way. */
+.hourglass {
+    --hg: 26s -11.635s infinite;
+    position: absolute;
+    top: calc(154 * var(--px));
+    left: calc(344 * var(--px));
+    width: 0;
+    height: 0;
+}
+
+/* On the desk: a dark ring where it stands, its shadow thrown off to the right. */
+.hg-shadow {
+    position: absolute;
+    top: calc(76 * var(--px));
+    left: calc(-48 * var(--px));
+    width: calc(150 * var(--px));
+    height: calc(32 * var(--px));
+    background:
+        radial-gradient(30% 22% at 32% 38%, rgba(0, 0, 0, 0.9), transparent),
+        radial-gradient(48% 34% at 58% 52%, rgba(0, 0, 0, 0.55), transparent);
+}
+
+.hg-body {
+    position: absolute;
+    top: calc(-88 * var(--px));
+    left: calc(-40 * var(--px));
+    width: calc(80 * var(--px));
+    height: calc(176 * var(--px));
+    animation: hg-flip var(--hg);
+}
+
+.hg-body > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* The inside of each bulb, which keeps the sand to its shape. */
+.hg-bulb {
+    position: absolute;
+    left: calc(16 * var(--px));
+    width: calc(48 * var(--px));
+    height: calc(73 * var(--px));
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.hg-bulb--top {
+    top: calc(15 * var(--px));
+}
+
+.hg-bulb--bottom {
+    top: calc(88 * var(--px));
+}
+
+/* Sand lying in the upper bulb, with the hollow it drains through. */
+.hg-sand {
+    position: absolute;
+    top: calc(30 * var(--px));
+    left: 0;
+    width: 100%;
+    height: calc(43 * var(--px));
+    background: linear-gradient(to bottom, #dadada, #b4b4b4 12%, #9a9a9a 55%, #7c7c7c);
+    clip-path: polygon(0 0, 36% 0, 50% calc(5 * var(--px)), 64% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.hg-top {
+    animation: hg-drain var(--hg);
+}
+
+/* The heap in the lower bulb: a cone that grows from where the stream lands. */
+.hg-pile {
+    position: absolute;
+    bottom: 0;
+    left: calc(-36 * var(--px));
+    width: calc(120 * var(--px));
+    height: calc(44 * var(--px));
+    background: linear-gradient(98deg, #d2d2d2 0 40%, #a9a9a9 49%, #8a8a8a 51%, #6e6e6e);
+    clip-path: polygon(48.6% 0, 51.4% 0, 100% 100%, 0 100%);
+    transform: scale(0);
+    transform-origin: 50% 100%;
+    animation: hg-pile var(--hg);
+}
+
+/* The upper bulb's sand as it is after the turn, upside down here. */
+.hg-full {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: rotate(180deg);
+    animation: hg-full var(--hg);
+}
+
+/* The stream: a thread of grains falling through the neck. */
+.hg-stream {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 0.65 * var(--px));
+    width: calc(1.3 * var(--px));
+    height: 100%;
+    overflow: hidden;
+    transform-origin: top;
+    animation: hg-stream var(--hg);
+}
+
+/* Ten grains' lengths of stream above what shows, run down in 3.25 s, a
+   quarter of the book's cycle. */
+.hg-stream i {
+    display: block;
+    height: calc(100% + 60 * var(--px));
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(235, 235, 235, 0.95) 0 calc(1.7 * var(--px)),
+        rgba(190, 190, 190, 0.4) calc(1.7 * var(--px)) calc(2.6 * var(--px)),
+        rgba(225, 225, 225, 0.9) calc(2.6 * var(--px)) calc(4.1 * var(--px)),
+        rgba(160, 160, 160, 0.25) calc(4.1 * var(--px)) calc(6 * var(--px))
+    );
+    animation: hg-fall 3.25s linear infinite;
+}
+
+@keyframes hg-fall {
+    from {
+        transform: translateY(-45.113%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+/* The level falls slowly while the bulb is wide, then faster. */
+@keyframes hg-drain {
+    0% {
+        transform: translateY(0);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.7);
+    }
+
+    85%,
+    100% {
+        transform: translateY(107%);
+    }
+}
+
+@keyframes hg-pile {
+    0% {
+        opacity: 1;
+        transform: scale(0);
+        animation-timing-function: cubic-bezier(0.1, 0.55, 0.35, 1);
+    }
+
+    85%,
+    90% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    94%,
+    100% {
+        opacity: 0;
+        transform: scale(1);
+    }
+}
+
+@keyframes hg-full {
+    0%,
+    90% {
+        opacity: 0;
+    }
+
+    94%,
+    100% {
+        opacity: 1;
+    }
+}
+
+/* It pours as soon as the glass is up, and its tail falls when it runs out. */
+@keyframes hg-stream {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scaleY(0);
+    }
+
+    0.8%,
+    84.5% {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+        animation-timing-function: ease-in;
+    }
+
+    86.5%,
+    100% {
+        opacity: 0;
+        transform: translateY(100%) scaleY(1);
+    }
+}
+
+/* Turned over the way a hand does it: lifted up and in over the book,
+   turned, and set back down where it stood. */
+@keyframes hg-flip {
+    0%,
+    88% {
+        transform: translate(0, 0) rotate(0deg);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+    }
+
+    90.5% {
+        transform: translate(-50%, -17.05%) rotate(30deg);
+        animation-timing-function: linear;
+    }
+
+    95% {
+        transform: translate(-60%, -20.45%) rotate(150deg);
+        animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+    }
+
+    97%,
+    100% {
+        transform: translate(0, 0) rotate(180deg);
+    }
+}
+
+/* ===== Reduced motion: a still picture ==================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .words-stage {
+        transition: none;
+    }
+
+    .book-shade,
+    .type-win,
+    .type-ink,
+    .type-caret,
+    .leaf-in,
+    .leaf-out,
+    .book-type--copy,
+    .leaf-shade,
+    .leaf-back,
+    .hg-body,
+    .hg-top,
+    .hg-pile,
+    .hg-full,
+    .hg-stream,
+    .hg-stream i,
+    .candle-flame,
+    .candle-light {
+        animation: none;
+    }
+
+    /* The line written out, the caret gone, the sand halfway through. */
+    .type-caret {
+        display: none;
+    }
+
+    .hg-top {
+        transform: translateY(calc(22 * var(--px)));
+    }
+
+    .hg-pile {
+        transform: scale(0.78);
+    }
+}

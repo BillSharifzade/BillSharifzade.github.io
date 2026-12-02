@@ -7,9 +7,11 @@ import eye360 from '../../assets/hero/eye-360.webp'
 import { experience } from '../../data/cv.js'
 import { liveSites } from '../../data/liveSites.js'
 import { wipProjects } from '../../data/wip.js'
-import { signalLinuxDown, signalLinuxUp } from '../../utils/linuxUp.js'
+import { signalLinuxDown, signalLinuxUp, watchBackdropRise } from '../../utils/linuxUp.js'
 import { usePauseHidden } from '../../utils/usePauseOffscreen.js'
+import * as sound from '../../audio/sound.js'
 import { Bolt, CpuFront, CpuLegs } from './HeroCpu.jsx'
+import SoundSwitch from './SoundSwitch.jsx'
 import './Hero.css'
 
 const SEEN_KEY = 'hero-booted'
@@ -286,7 +288,8 @@ function printed(i) {
 
 /**
  * Prints the photo onto the chip, or with `strip` takes it off again. Returns
- * the animations and how long until the last of them is over.
+ * the animations, how long until the last of them is over, and when each
+ * field is exposed (ms), which the stepper's sound keeps time with.
  */
 function print({ photo, litho, strip }) {
   const n = FIELDS * FIELDS
@@ -304,7 +307,7 @@ function print({ photo, litho, strip }) {
   order.forEach((i, k) => clip.push({ offset: at[k] / end, clipPath: printed(strip ? i - 1 : i), ...hold }))
   clip.push({ offset: 1, clipPath: printed(strip ? -1 : n - 1) })
   const anims = [photo.animate(clip, { duration: end, fill: 'both' })]
-  if (strip) return { anims, end }
+  if (strip) return { anims, end, at }
 
   // Each exposure: the field flashes white and fades to the fresh print.
   const fields = litho.querySelectorAll('.hx-litho__field')
@@ -329,7 +332,7 @@ function print({ photo, litho, strip }) {
       duration: span,
     }),
   )
-  return { anims, end: end + GLOW }
+  return { anims, end: end + GLOW, at }
 }
 
 // ---- Boot -----------------------------------------------------------------
@@ -407,14 +410,19 @@ function boot({ root, screens, img, tookOver, origin, onService, onDone }) {
   let hold = 0
   const start = performance.now()
 
+  // Each line ticks as it prints: a dry tick for the kernel, a knock for a
+  // service. A burst of lines in one frame is spread out, or thinned, by the
+  // sound itself (engine.js SPACED).
   const print = ([, what]) => {
     let node
     if (typeof what === 'function') {
       const text = what()
       if (!text) return
       node = kernelNode(text, performance.now() - origin)
+      sound.cue('kernel')
     } else {
       node = serviceNode(what)
+      sound.cue('service')
       if (what[3].length) onService(what[3])
     }
     screens.forEach(({ log }, k) => {
@@ -519,6 +527,10 @@ function Screen({ logRef, scrollRef, upFor }) {
  * session and not at all for reduced motion. Everything that moves is opacity
  * or transform, apart from the signals' dash offsets; all of it pauses off
  * screen and in hidden tabs.
+ *
+ * It is heard, too (audio/sound.js): each step asks for its synthesized sound
+ * as it shows, once the browser allows the page to play any, and never for
+ * reduced motion. The switch at the end of the prompt turns it off.
  */
 // What brings the boot console back: a reboot clears data-boot.
 const BOOT_STATE = ['data-boot']
@@ -555,6 +567,9 @@ export default function Hero({ contentRef, onContact }) {
     const tookOver = performance.now()
     const still = reducedMotion()
     if (still) root.dataset.still = ''
+    // The sound reads the visitor's choice and gets ready; for reduced motion
+    // it stays silent and shows no switch.
+    sound.start()
     let anims = []
     let timers = []
     let counting = []
@@ -572,6 +587,9 @@ export default function Hero({ contentRef, onContact }) {
     let seq = 0
     let proto = 0
     let printing = []
+    // From the strike until the photo is printed: the stretch the backdrop's
+    // rise is heard in.
+    let opening = false
 
     setUpFor(uptime(new Date()))
 
@@ -633,9 +651,11 @@ export default function Hero({ contentRef, onContact }) {
         lastLocal = -1
       }
     }
+    // Off screen or in a hidden tab, the traffic pauses and the sound stops.
     const sync = () => {
       anims.forEach((a) => (playing() ? a.play() : a.pause()))
       meters()
+      sound.setShown(playing())
     }
 
     // A part is powered when its node carries data-on; a trace lights once
@@ -781,14 +801,19 @@ export default function Hero({ contentRef, onContact }) {
     const runPrint = (strip, done) => {
       stopPrint()
       if (still) return done()
-      const { anims, end } = print({ photo: photoRef.current, litho: lithoRef.current, strip })
+      const { anims, end, at } = print({ photo: photoRef.current, litho: lithoRef.current, strip })
       printing = anims
+      // The stepper's motor and light keep the print's own table of exposures.
+      sound.cue(strip ? 'strip' : 'print', { steps: at })
       later(() => {
         done()
         stopPrint()
       }, end)
     }
+    // Each step of the opening asks for its sound as it shows (the strike's
+    // below, off its bolt).
     const open = (origin) => {
+      opening = true
       later(() => cpu('on'), STRIKE_AT)
       later(() => {
         stopBoot = boot({
@@ -797,25 +822,48 @@ export default function Hero({ contentRef, onContact }) {
           img: imgRef.current,
           tookOver,
           origin,
-          onService: (ids) => power(ids, true),
+          // A part switching on plays its own note of the scale, in board order.
+          onService: (ids) => {
+            power(ids, true)
+            ids.forEach((id) => sound.cue('part', { i: ALL.indexOf(id) }))
+          },
           onDone: () => {
             power(ALL, true)
             signalLinuxUp()
+            sound.cue('up')
             seen()
             later(() => {
               cpu('print')
               runPrint(false, () => {
                 cpu('photo')
                 flow()
+                sound.cue('photo')
+                opening = false
               })
             }, PRINT_AFTER)
           },
         })
       }, STRIKE_AT + BOOT_AFTER)
     }
+    // Heard only in the opening: on a repeat visit the backdrop rises at
+    // load, before anyone has asked for a sound.
+    const stopRise = watchBackdropRise(() => opening && sound.cue('rise'))
+    // The strike sounds when its bolt starts down the screen, not when
+    // data-cpu asks for it: a page still busy loading can take several frames
+    // to draw it, and the sound is built round the bolt's frames (hx-strike,
+    // hx-flash in Hero.css). The event can trail the first frame by as much
+    // again, so the sound is told when that frame was.
+    const onStrike = (e) => {
+      if (e.animationName !== 'hx-strike') return
+      const bolt = e.target.getAnimations?.().find((a) => a.animationName === 'hx-strike')
+      sound.cue('strike', undefined, bolt?.startTime ?? undefined)
+    }
+    root.addEventListener('animationstart', onStrike)
     // Rebooting strips the print, powers everything down (the backdrop goes
     // with Linux) and plays the opening again.
     rebootRef.current = () => {
+      sound.hush()
+      sound.cue('down')
       stopBoot?.()
       stopBoot = null
       stopFlow()
@@ -879,6 +927,9 @@ export default function Hero({ contentRef, onContact }) {
     root.addEventListener('pointermove', onPointer, { passive: true })
 
     return () => {
+      stopRise()
+      root.removeEventListener('animationstart', onStrike)
+      sound.hush()
       ro.disconnect()
       io.disconnect()
       document.removeEventListener('visibilitychange', sync)
@@ -898,6 +949,19 @@ export default function Hero({ contentRef, onContact }) {
       delete root.dataset.still
     }
   }, [screens])
+
+  // Pointing at a part ticks, faintly.
+  useEffect(() => {
+    if (inspect) sound.cue('probe')
+  }, [inspect])
+
+  // Sound turned on after the strike went by in silence: the opening plays
+  // again, so it is heard. Not while a reboot is under way, its strike still
+  // to come.
+  const replay = () => {
+    const state = rootRef.current?.dataset.cpu
+    if (state && state !== 'strip' && !sound.heard('strike')) rebootRef.current?.()
+  }
 
   const shown = inspect && BY_ID[inspect]
 
@@ -927,6 +991,7 @@ export default function Hero({ contentRef, onContact }) {
             </span>
             <span className="sr-only"> — Backend Architect, Founder of Mintaka</span>
           </h1>
+          <SoundSwitch onOn={replay} />
         </header>
 
         <div className="hx-rig" ref={stageRef} data-inspect={inspect || undefined}>

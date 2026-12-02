@@ -1,0 +1,596 @@
+/* ===== Strategy & Play ====================================================
+   A game viewer replaying Lasker – Thomas, London 1912, and a hand of cards.
+
+   Everything is drawn once: the board is one SVG, each piece a <use> of one of
+   six symbols. A move is a change of one piece's transform, which slides it;
+   the marks, the badges and the cards move by transform and opacity alone.
+   Sizes come from the plate (cqw and cqh are its width and height), so every
+   screen gets the same scene. */
+
+.hobby-bg--strategy {
+    display: grid;
+    place-items: center;
+}
+
+.kh {
+    /* The board's colours, in the site's greys. For chess.com's green board:
+         --kh-light: #ebecd0;  --kh-dark: #739552;
+         --kh-mark: rgba(255, 255, 51, 0.5); */
+    --kh-light: #a4a4a4;
+    --kh-dark: #4a4a4a;
+    --kh-mark: rgba(255, 255, 255, 0.36);
+
+    --pad: 4.4cqh;
+    --strip: clamp(13px, 6.2cqh, 19px);
+    --gap: clamp(2px, 1.1cqh, 4px);
+    --col: clamp(7px, 3cqw, 12px);
+    --side: clamp(64px, 29cqw, 128px);
+    /* The board: as tall as the plate allows, and no wider than leaves the
+       notation and the cards their column. */
+    --board: min(100cqh - 2 * var(--pad) - 2 * var(--strip) - 2 * var(--gap), 100cqw - 2 * var(--pad) - var(--col) - var(--side));
+    --size: var(--board);
+
+    display: grid;
+    grid-template-columns: var(--size) var(--side);
+    column-gap: var(--col);
+    color: #d6d6d6;
+    font-size: clamp(7px, 2.72cqw, 9.5px);
+    line-height: 1;
+}
+
+/* Squares a whole number of pixels wide, so their edges are sharp. */
+@supports (width: round(down, 10px, 8px)) {
+    .kh {
+        --size: round(down, var(--board), 8px);
+    }
+}
+
+.kh-defs {
+    position: absolute;
+}
+
+.kh-game {
+    display: grid;
+    grid-template-rows: var(--strip) var(--size) var(--strip);
+    row-gap: var(--gap);
+}
+
+/* ---- The players ---------------------------------------------------------- */
+
+.kh-player {
+    /* Above the shadow the board casts. */
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    min-width: 0;
+    font-size: clamp(7.5px, calc(var(--strip) * 0.52), 10px);
+    white-space: nowrap;
+}
+
+.kh-avatar {
+    flex: none;
+    width: calc(var(--strip) * 0.84);
+    height: calc(var(--strip) * 0.84);
+    border-radius: 2px;
+}
+
+.kh-avatar--w {
+    background: var(--kh-light);
+}
+
+.kh-avatar--b {
+    background: var(--kh-dark);
+}
+
+.kh-name {
+    color: #f0f0f0;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.kh-taken {
+    display: flex;
+    height: 1.25em;
+}
+
+.kh-taken .kh-mini {
+    width: 1.25em;
+}
+
+.kh-taken .kh-mini + .kh-mini {
+    margin-left: -0.45em;
+}
+
+.kh-lead {
+    margin-left: -0.2em;
+    color: #8c8c8c;
+    font-size: 0.92em;
+}
+
+.kh-mini {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    paint-order: stroke;
+    stroke-linejoin: round;
+}
+
+.kh-mini--w {
+    stroke: #1b1b1b;
+    stroke-width: 1px;
+}
+
+.kh-mini--b {
+    stroke: #d2d2d2;
+    stroke-width: 0.8px;
+}
+
+/* Taken pieces are too small for an outline: flat silhouettes. */
+.kh-taken .kh-mini {
+    stroke: none;
+}
+
+.kh-taken .kh-mini--w use {
+    fill: #e4e4e4;
+}
+
+.kh-taken .kh-mini--b use {
+    fill: #7d7d7d;
+}
+
+/* ---- The board ------------------------------------------------------------ */
+
+.kh-board {
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 3px;
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.16),
+        0 12px 28px rgba(0, 0, 0, 0.7);
+}
+
+.kh-squares {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    shape-rendering: crispEdges;
+}
+
+.kh-squares text {
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.kh-light {
+    fill: var(--kh-light);
+}
+
+.kh-dark {
+    fill: var(--kh-dark);
+}
+
+/* All that changes during a game. At the turn of the loop it fades, is set up
+   again without the pieces sliding, and comes back. */
+.kh-live {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.4s ease;
+}
+
+.kh-live.is-away {
+    opacity: 0;
+}
+
+.kh-live.is-set * {
+    transition: none !important;
+}
+
+.kh-mark,
+.kh-check,
+.kh-step,
+.kh-piece,
+.kh-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 12.5%;
+    height: 12.5%;
+}
+
+/* What moves or fades keeps a layer of its own, so a move starts and ends
+   without the page being re-layered around it. */
+.kh-mark,
+.kh-check,
+.kh-piece,
+.kh-step::before,
+.kh-step i,
+.kh-badge b {
+    will-change: transform, opacity;
+}
+
+/* The last move, on the square it left and the square it reached. */
+.kh-mark {
+    background: var(--kh-mark);
+    opacity: 0;
+}
+
+.kh-mark.is-on {
+    opacity: 1;
+}
+
+/* A king in check stands in a light, which comes on as the piece that gives
+   the check arrives.
+   A move's transitions all end together, 0.34 s after it, so the browser
+   finishes them in one frame instead of several. */
+.kh-check {
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.62) 52%, rgba(255, 255, 255, 0));
+    opacity: 0;
+    transition: opacity 0.34s ease;
+}
+
+.kh-check.is-on {
+    opacity: 1;
+    transition: opacity 0.16s ease 0.18s;
+}
+
+.kh-check.is-mate {
+    animation: kh-mate 1.6s ease-in-out 0.8s infinite;
+}
+
+@keyframes kh-mate {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* The hunted king's walk: a dot where it stood, a line to where it went. */
+.kh-step::before,
+.kh-step i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    opacity: 0;
+    transition: opacity 0.34s ease, transform 0.34s ease;
+}
+
+.kh-step::before {
+    content: "";
+    width: 22%;
+    height: 22%;
+    margin: -11% 0 0 -11%;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+    transform: scale(0.4);
+}
+
+.kh-step i {
+    width: calc(var(--len) * 100%);
+    height: 2px;
+    margin-top: -1px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+    transform: rotate(var(--angle)) scaleX(0);
+    transform-origin: 0 50%;
+}
+
+.kh-step.is-on::before {
+    opacity: 0.9;
+    transform: scale(1);
+    transition: opacity 0.34s cubic-bezier(0.1, 1, 0.1, 1), transform 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.kh-step.is-on i {
+    opacity: 1;
+    transform: rotate(var(--angle)) scaleX(1);
+    transition: opacity 0.34s cubic-bezier(0.1, 1, 0.1, 1), transform 0.34s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.kh-piece {
+    overflow: visible;
+    paint-order: stroke;
+    stroke-linejoin: round;
+    transition:
+        transform 0.34s cubic-bezier(0.25, 0.8, 0.3, 1),
+        opacity 0.2s ease 0.14s;
+}
+
+.kh-piece--w {
+    stroke: #1b1b1b;
+    stroke-width: 1.5px;
+}
+
+/* A rim of light keeps the black pieces clear of the dark squares. */
+.kh-piece--b {
+    stroke: #cfcfcf;
+    stroke-width: 1px;
+}
+
+/* A mark on the corner of a square: "!!" for the queen sacrifice, "#" for the
+   mate. It pops once the piece has landed. */
+.kh-badge {
+    z-index: 3;
+}
+
+.kh-badge b {
+    position: absolute;
+    top: -24%;
+    right: -24%;
+    display: grid;
+    place-items: center;
+    width: 50%;
+    height: 50%;
+    border-radius: 50%;
+    font-size: calc(var(--size) * 0.036);
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 1;
+    opacity: 0;
+    transform: scale(0.2);
+    transition:
+        transform 0.34s ease,
+        opacity 0.34s ease;
+}
+
+.kh-badge.is-on b {
+    opacity: 1;
+    transform: none;
+    transition:
+        transform 0.36s cubic-bezier(0.3, 1.7, 0.5, 1) 0.3s,
+        opacity 0.36s cubic-bezier(0.1, 1, 0.1, 1) 0.3s;
+}
+
+.kh-badge--brilliant b {
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+    color: #0a0a0a;
+}
+
+.kh-badge--mate b {
+    background: #0a0a0a;
+    box-shadow: 0 0 0 1px #ffffff, 0 2px 6px rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+}
+
+/* ---- The notation and the cards ------------------------------------------- */
+
+.kh-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+.kh-moves {
+    display: grid;
+    grid-template-columns: 2.6ch 7.6ch 4.6ch;
+    grid-auto-rows: 1.42em;
+    column-gap: 0.4ch;
+    align-items: center;
+    padding-top: calc(var(--strip) * 0.2);
+}
+
+.kh-event {
+    grid-column: 1 / -1;
+    color: #7c7c7c;
+    font-size: 0.86em;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.kh-number {
+    color: #5e5e5e;
+    text-align: right;
+}
+
+.kh-move {
+    justify-self: start;
+    padding: 0.22em 0.4ch;
+    border-radius: 2px;
+    color: #5e5e5e;
+    white-space: nowrap;
+}
+
+.kh-move i {
+    font-style: normal;
+}
+
+.kh-move.is-done {
+    color: #a6a6a6;
+}
+
+/* The current move: lit, not bolded, so marking it never re-lays the list. */
+.kh-move.is-now {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.kh-result {
+    opacity: 0;
+}
+
+.kh-result.is-now {
+    background: none;
+    opacity: 1;
+    transition: opacity 0.4s ease 0.9s;
+}
+
+/* A hand of five, fanned about a point below it. The loop: a pile face down,
+   fanned out, turned over one card after another, held, turned back and
+   gathered. */
+.deck {
+    /* A card's width: what the column gives, and never so tall a hand that
+       it climbs into the notation. */
+    --cw: min(var(--side) * 0.46, var(--size) * 0.25);
+    position: relative;
+    height: calc(var(--cw) * 1.6);
+}
+
+.deck-slot {
+    position: absolute;
+    bottom: calc(var(--cw) * 0.18);
+    left: 50%;
+    width: var(--cw);
+    height: calc(var(--cw) * 1.4);
+    margin-left: calc(var(--cw) / -2);
+    transform: rotate(var(--a));
+    transform-origin: 50% 150%;
+    animation: deck-fan 11s cubic-bezier(0.5, 0, 0.2, 1) infinite both;
+}
+
+/* Gathered, the cards sit a hair apart, so the pile has a thickness. */
+@keyframes deck-fan {
+    0%, 6% {
+        transform: translate(calc(var(--i) * -0.6px), calc(var(--i) * -0.6px)) rotate(0deg);
+    }
+    16%, 84% {
+        transform: translate(0, 0) rotate(var(--a));
+    }
+    94%, 100% {
+        transform: translate(calc(var(--i) * -0.6px), calc(var(--i) * -0.6px)) rotate(0deg);
+    }
+}
+
+/* A card turns about its long axis. Which side shows needs neither a 3D
+   context nor backface-visibility: the back is shown while the card is past
+   edge-on, by an opacity step on the turn's 90° keyframes, the two animations
+   timed alike. */
+.deck-card {
+    position: absolute;
+    inset: 0;
+    border-radius: 8% / 5.7%;
+    box-shadow: -1px 1px 4px rgba(0, 0, 0, 0.6);
+    animation: deck-flip 11s ease-in calc(var(--i) * 130ms) infinite both;
+}
+
+@keyframes deck-flip {
+    0%, 18% {
+        transform: perspective(420px) rotateY(180deg);
+        animation-timing-function: ease-in;
+    }
+    21% {
+        transform: perspective(420px) rotateY(90deg);
+        animation-timing-function: ease-out;
+    }
+    24%, 70% {
+        transform: perspective(420px) rotateY(0deg);
+        animation-timing-function: ease-in;
+    }
+    73% {
+        transform: perspective(420px) rotateY(90deg);
+        animation-timing-function: ease-out;
+    }
+    76%, 100% {
+        transform: perspective(420px) rotateY(180deg);
+    }
+}
+
+.deck-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: #0d0d0d;
+}
+
+/* Mirrored, as the turned card mirrors it back. Hidden when the card lies
+   face up (and in the still picture). */
+.deck-face--back {
+    opacity: 0;
+    transform: scaleX(-1);
+    animation: deck-back 11s linear calc(var(--i) * 130ms) infinite both;
+}
+
+@keyframes deck-back {
+    0%, 21% {
+        opacity: 1;
+    }
+    21.01%, 73% {
+        opacity: 0;
+    }
+    73.01%, 100% {
+        opacity: 1;
+    }
+}
+
+.deck-paper {
+    stroke: #8f8f8f;
+    stroke-width: 1.5px;
+}
+
+.deck-rank {
+    font-size: 22px;
+    font-weight: 800;
+    text-anchor: middle;
+}
+
+.deck-rank--wide {
+    font-size: 17px;
+    letter-spacing: -0.08em;
+}
+
+.deck-frame {
+    fill: none;
+    stroke: #1b1b1b;
+    stroke-width: 1.2px;
+}
+
+.deck-court {
+    font-size: 30px;
+    font-weight: 800;
+    text-anchor: middle;
+}
+
+/* The ace's ornament: a spade cut out of the spade. */
+.deck-ace {
+    fill: none;
+    stroke: #f2f2f2;
+    stroke-width: 6px;
+}
+
+/* A plate much wider than tall (one column, tablet-wide): the notation and
+   the hand side by side, next to the board. */
+@container (min-width: 520px) {
+    .kh {
+        /* In plate units: --size is worked out from --side. */
+        --side: 96cqh;
+    }
+
+    .kh-side {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--col);
+    }
+
+    .kh-moves {
+        align-self: flex-start;
+    }
+
+    .deck {
+        --cw: calc(var(--size) * 0.3);
+        flex: 1;
+    }
+}
+
+/* ===== Reduced motion: a still picture ====================================
+   The script leaves the board on the mate; the cards stay fanned. */
+
+@media (prefers-reduced-motion: reduce) {
+    .deck-slot,
+    .deck-card,
+    .deck-face--back,
+    .kh-check.is-mate {
+        animation: none;
+    }
+
+    .kh-live,
+    .kh-live * {
+        transition: none !important;
+    }
+}

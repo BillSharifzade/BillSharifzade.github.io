@@ -37,9 +37,15 @@ const SETS = {
       check: 'check',
       copy: 'copy',
       'paper-plane': 'paper-plane',
+      // The chip, and with the five below the pieces of the king hunt
+      // (HobbyStrategy.jsx).
       'chess-knight': 'chess-knight',
+      'chess-bishop': 'chess-bishop',
+      'chess-king': 'chess-king',
+      'chess-pawn': 'chess-pawn',
+      'chess-queen': 'chess-queen',
+      'chess-rook': 'chess-rook',
       'chevron-down': 'chevron-down',
-      crosshairs: 'crosshairs',
       download: 'download',
       envelope: 'envelope',
       eye: 'eye',
