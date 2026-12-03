@@ -1,12 +1,16 @@
 /**
- * The hero's sounds, synthesized: nothing is downloaded but this file, and it
- * only arrives once the page is up (sound.js imports it on demand).
+ * The site's sounds, synthesized: the hero's opening, and the small sounds of
+ * the rest of the page (pointing, pressing, opening, the figures moving).
+ * Nothing is downloaded but this file, and it only arrives once the page is up
+ * (sound.js imports it on demand).
  *
  * Every cue is a function of (context, bus, start time, level, options, skip)
  * that builds a handful of one-shot nodes and lets them go when they end. The
  * cues know nothing about the page, so the same builders play live and render
  * into an OfflineAudioContext, which is how their levels were measured.
  */
+
+import { GUITAR } from './guitar.js'
 
 // ---- The knobs ------------------------------------------------------------
 // 1 is "as designed", 0 silences a cue, 2 is twice as loud (+6 dB). `master`
@@ -27,6 +31,28 @@ export const LEVELS = {
   strip: 1, // reboot: the print coming off
   ui: 1, // the sound switch itself
   probe: 1, // pointing at a part of the board
+  // The rest of the page. `sfx` scales all of them at once.
+  sfx: 1,
+  hover: 1, // the pointer (or the keyboard's focus) arriving on something
+  press: 1, // a click, a tap, Enter or Space
+  open: 1, // a window, a panel or a folder opening
+  close: 1, // ...and closing
+  select: 1, // one of several chosen (a format in the CV window)
+  copy: 1, // something copied to the clipboard
+  download: 1, // a download starting
+  reveal: 1, // a section's title drawn by its pen
+  count: 1, // a figure counting up
+  stack: 1, // a hobby card landing on the stack
+  fan: 1, // a skills folder opening (its sheets fanning out) or closing
+  move: 1, // a chess piece set down (a capture, a check, the mate)
+  card: 1, // a playing card flicked over
+  pluck: 1, // a guitar string
+  knit: 1, // the needles
+  page: 1, // a page turning
+  type: 1, // a key typed
+  enter: 1, // Enter, in the terminal
+  line: 1, // a line printed in the terminal
+  swish: 1, // the page gliding to a section
 }
 
 // D major pentatonic: everything with a pitch is taken from it, so cues that
@@ -38,7 +64,16 @@ const A4 = 440
 const B4 = 493.88
 const D5 = 587.33
 const FS5 = 739.99
+const A5 = 880
+const B5 = 987.77
+const D6 = 1174.66
+const E6 = 1318.51
+const FS6 = 1479.98
+const A6 = 1760
 const PARTS = [D4, FS4, A4, B4, D5]
+// Pointing from left to right across the page climbs this, so a run along the
+// menu plays a scale.
+const HIGH = [FS5, A5, B5, D6, E6, FS6, A6]
 
 const ZERO = 0.0001 // -80 dB: as far down as an exponential ramp may go
 
@@ -594,14 +629,387 @@ function probe(ctx, bus, t, lv) {
   return 0.05
 }
 
-export const CUES = { strike, kernel, service, part, up, rise, print, photo, down, strip, ui, probe }
+
+// ---- The rest of the page -----------------------------------------------------
+// Short and quiet: these come often, and must never tire. Each takes `x`, where
+// on the page (0 left, 1 right) it happened, and sounds from there.
+
+const side = (ctx, v, x) => {
+  const p = pan(ctx, Math.max(-0.55, Math.min(0.55, ((x ?? 0.5) - 0.5) * 1.2)))
+  p.connect(v.out)
+  return p
+}
+
+// A small bell: three partials that do not quite agree, as a struck bar's.
+function bell(ctx, to, t, f, { level = 1, dur = 0.6 } = {}) {
+  let last
+  for (const [r, a, d] of [
+    [1, 1, 1],
+    [2.76, 0.3, 0.45],
+    [5.4, 0.1, 0.2],
+  ]) {
+    last = osc(ctx, 'sine', f * r, t, dur * d)
+    chain(last, shape(ctx, t, [[0, 0], [0.003, a * level], [dur * d, 0, 'x']]), to)
+  }
+  return last
+}
+
+// Pointing at something: a glassy tick, higher the further right it is.
+function hover(ctx, bus, t, lv, { x, soft = false } = {}) {
+  const v = voice(ctx, bus, (soft ? 0.055 : 0.085) * lv, 0.14)
+  const out = side(ctx, v, x)
+  const step = Math.round(Math.max(0, Math.min(1, x ?? 0.5)) * (HIGH.length - 1))
+  const o = osc(ctx, 'sine', HIGH[step], t, 0.06)
+  o.detune.value = Math.random() * 10 - 5
+  chain(o, shape(ctx, t, [[0, 0], [0.002, 1], [0.055, 0, 'x']]), out)
+  click(ctx, out, t, { f: 5200, q: 2.5, dur: 0.006, level: 0.35 })
+  v.until(o)
+  return 0.07
+}
+
+// Pressing: a soft key going down, a little wood and a little click.
+function press(ctx, bus, t, lv, { x } = {}) {
+  const v = voice(ctx, bus, 0.22 * lv, 0.1)
+  const out = side(ctx, v, x)
+  const body = osc(ctx, 'sine', 420, t, 0.06)
+  body.frequency.exponentialRampToValueAtTime(210, t + 0.035)
+  chain(body, shape(ctx, t, [[0, 0], [0.0015, 0.8], [0.05, 0, 'x']]), out)
+  click(ctx, out, t, { f: 2700, q: 2.2, dur: 0.01, level: 1 })
+  v.until(body)
+  return 0.07
+}
+
+// Air drawn up through a narrowing band, and two notes climbing with it.
+function open(ctx, bus, t, lv, { x, soft = false } = {}) {
+  const v = voice(ctx, bus, (soft ? 0.12 : 0.18) * lv, 0.35)
+  const out = side(ctx, v, x)
+  const band = filt(ctx, 'bandpass', 500, 1.3)
+  glide(band.frequency, t, 450, 2900, 0.24)
+  chain(src(ctx, 'pink', t, 0.3), band, shape(ctx, t, [[0, 0], [0.09, 0.55], [0.28, 0, 'x']]), out)
+  note(ctx, out, t + 0.05, A5, { dur: 0.2, level: 0.45 })
+  v.until(note(ctx, out, t + 0.11, D6, { dur: 0.32, level: 0.45 }))
+  return 0.45
+}
+
+// The same, falling.
+function close(ctx, bus, t, lv, { x, soft = false } = {}) {
+  const v = voice(ctx, bus, (soft ? 0.11 : 0.16) * lv, 0.3)
+  const out = side(ctx, v, x)
+  const band = filt(ctx, 'bandpass', 2400, 1.3)
+  glide(band.frequency, t, 2600, 420, 0.24)
+  chain(src(ctx, 'pink', t, 0.28), band, shape(ctx, t, [[0, 0], [0.04, 0.5], [0.26, 0, 'x']]), out)
+  note(ctx, out, t + 0.03, D6, { dur: 0.16, level: 0.4 })
+  v.until(note(ctx, out, t + 0.09, A5, { dur: 0.26, level: 0.4 }))
+  return 0.38
+}
+
+// One of several chosen: a round note, its pitch the choice's place in the list.
+function select(ctx, bus, t, lv, { i = 0, x } = {}) {
+  const v = voice(ctx, bus, 0.11 * lv, 0.25)
+  const out = side(ctx, v, x)
+  click(ctx, out, t, { f: 3400, q: 4, dur: 0.007, level: 0.5 })
+  v.until(note(ctx, out, t, [D5, E5, FS5, A5, B5, D6][i % 6], { dur: 0.2, level: 0.8 }))
+  return 0.22
+}
+
+// Copied: two bells, a fifth apart.
+function copy(ctx, bus, t, lv, { x } = {}) {
+  const v = voice(ctx, bus, 0.12 * lv, 0.4)
+  const out = side(ctx, v, x)
+  bell(ctx, out, t, D6, { level: 0.8, dur: 0.5 })
+  v.until(bell(ctx, out, t + 0.085, A6, { level: 0.7, dur: 0.8 }))
+  return 0.9
+}
+
+// A download: air falling, a soft landing, and a low bell to say it is done.
+function download(ctx, bus, t, lv, { x } = {}) {
+  const v = voice(ctx, bus, 0.14 * lv, 0.35, 40)
+  const out = side(ctx, v, x)
+  const band = filt(ctx, 'bandpass', 2600, 1.1)
+  glide(band.frequency, t, 3200, 380, 0.26)
+  chain(src(ctx, 'pink', t, 0.3), band, shape(ctx, t, [[0, 0], [0.05, 0.5], [0.28, 0, 'x']]), out)
+  const thud = osc(ctx, 'sine', 150, t + 0.24, 0.12)
+  thud.frequency.exponentialRampToValueAtTime(75, t + 0.34)
+  chain(thud, shape(ctx, t + 0.24, [[0, 0], [0.004, 0.7], [0.11, 0, 'x']]), out)
+  v.until(bell(ctx, out, t + 0.26, D5, { level: 0.6, dur: 0.9 }))
+  return 1.2
+}
+
+// A section's title drawn by a pen, letter after letter, then filled: a grain
+// of paper noise per stroke, and a soft chord as the ink fills in.
+function reveal(ctx, bus, t, lv, { n = 8, stagger = 0.05, draw = 0.8, fill = 1, soft = false } = {}) {
+  const v = voice(ctx, bus, (soft ? 0.07 : 0.11) * lv, 0.3)
+  const strokes = Math.min(n, 16)
+  const every = (stagger * Math.max(1, n - 1)) / Math.max(1, strokes - 1)
+  for (let k = 0; k < strokes; k++) {
+    const at = t + k * every
+    const len = Math.min(0.4, draw * 0.5)
+    const band = filt(ctx, 'bandpass', 2600 + Math.random() * 1800, 1.6)
+    chain(src(ctx, 'white', at, len), band, shape(ctx, at, [[0, 0], [0.015, 0.3], [len, 0, 'x']]), v.out)
+  }
+  const at = t + fill
+  let last
+  for (const [f, a] of [
+    [D5, 0.16],
+    [A5, 0.12],
+    [FS6, 0.06],
+  ]) {
+    last = osc(ctx, 'sine', f, at, 1.1)
+    chain(last, shape(ctx, at, [[0, 0], [0.22, a], [1.05, 0, 'x']]), v.out)
+  }
+  v.until(last)
+  return fill + 1.1
+}
+
+// A figure counting up: ticks that slow down as the number settles, climbing
+// the scale, and a bell when it lands. Timed to the count's own ease.
+function count(ctx, bus, t, lv, { delay = 0, x } = {}) {
+  const v = voice(ctx, bus, 0.1 * lv, 0.2)
+  const out = side(ctx, v, x)
+  let at = t + delay
+  let gap = 0.034
+  const steps = [D5, E5, FS5, A5, B5, D6, E6, FS6, A6, B5 * 2]
+  steps.forEach((f, k) => {
+    const o = osc(ctx, 'triangle', f, at, 0.03)
+    chain(o, shape(ctx, at, [[0, 0], [0.0015, 0.55 - k * 0.025], [0.026, 0, 'x']]), out)
+    at += gap
+    gap *= 1.17
+  })
+  v.until(bell(ctx, out, at + 0.04, D6, { level: 0.7, dur: 0.7 }))
+  return at - t + 0.8
+}
+
+// A skills folder opening: its sheets fanning out, a soft flick each, over a
+// low tap of the cover. `shut`: the sheets folding back, quicker, and the
+// cover landing after them.
+function fan(ctx, bus, t, lv, { n = 5, x, shut = false } = {}) {
+  const v = voice(ctx, bus, (shut ? 0.15 : 0.2) * lv, 0.18)
+  const out = side(ctx, v, x)
+  const k = Math.min(6, Math.max(2, n))
+  const every = shut ? 0.016 : 0.026
+  for (let i = 0; i < k; i++) {
+    const at = t + i * every
+    const band = filt(ctx, 'bandpass', 2800 + Math.random() * 1500 + (shut ? -i : i) * 160, 1.4)
+    chain(src(ctx, 'white', at, 0.05), band, shape(ctx, at, [[0, 0], [0.004, 0.55], [0.045, 0, 'x']]), out)
+  }
+  const at = t + (shut ? k * every : 0)
+  const tap = osc(ctx, 'sine', shut ? 175 : 220, at, 0.07)
+  tap.frequency.exponentialRampToValueAtTime(shut ? 110 : 150, at + 0.05)
+  chain(tap, shape(ctx, at, [[0, 0], [0.003, 0.5], [0.06, 0, 'x']]), out)
+  v.until(tap)
+  return Math.max(at - t + 0.08, k * every + 0.06)
+}
+
+// A card landing on the stack: a soft thud, and the air pushed out from under it.
+function stack(ctx, bus, t, lv) {
+  const v = voice(ctx, bus, 0.14 * lv, 0.2, 40)
+  const thud = osc(ctx, 'sine', 130, t, 0.16)
+  thud.frequency.exponentialRampToValueAtTime(64, t + 0.12)
+  chain(thud, shape(ctx, t, [[0, 0], [0.004, 0.85], [0.15, 0, 'x']]), v.out)
+  const lp = filt(ctx, 'lowpass', 1400, 0.7)
+  glide(lp.frequency, t, 1600, 300, 0.16)
+  chain(src(ctx, 'pink', t, 0.2), lp, shape(ctx, t, [[0, 0], [0.008, 0.4], [0.17, 0, 'x']]), v.out)
+  v.until(thud)
+  return 0.2
+}
+
+// A chess piece set down on a wooden board: a hard knock with a hollow ring.
+// A capture knocks the taken piece first; a check adds a bell; the mate rings
+// on, low.
+function knock(ctx, to, t, f) {
+  click(ctx, to, t, { f: 2000 + Math.random() * 300, q: 1.8, dur: 0.009, level: 1.3 })
+  const ring = osc(ctx, 'sine', f, t, 0.06)
+  chain(ring, shape(ctx, t, [[0, 0], [0.001, 0.45], [0.045, 0, 'x']]), to)
+  const body = osc(ctx, 'sine', 190 + Math.random() * 30, t, 0.09)
+  chain(body, shape(ctx, t, [[0, 0], [0.002, 0.6], [0.08, 0, 'x']]), to)
+  return body
+}
+
+function move(ctx, bus, t, lv, { capture = false, check = false, mate = false } = {}) {
+  const v = voice(ctx, bus, 0.15 * lv, 0.2)
+  let last
+  if (capture) knock(ctx, v.out, t, 1050)
+  const at = t + (capture ? 0.06 : 0)
+  last = knock(ctx, v.out, at, 880 + Math.random() * 60)
+  if (check) last = bell(ctx, v.out, at + 0.05, B5, { level: 0.35, dur: 0.5 })
+  if (mate) {
+    for (const [f, a] of [
+      [D4 / 2, 0.4],
+      [A4 / 2, 0.28],
+      [D4, 0.22],
+      [FS4, 0.11],
+    ]) {
+      last = osc(ctx, 'sine', f, at + 0.06, 1.8)
+      chain(last, shape(ctx, at + 0.06, [[0, 0], [0.12, a], [1.75, 0, 'x']]), v.out)
+    }
+  }
+  v.until(last)
+  return mate ? 1.9 : check ? 0.6 : 0.16
+}
+
+// A playing card flicked over and snapped down.
+function card(ctx, bus, t, lv, { soft = false } = {}) {
+  const v = voice(ctx, bus, (soft ? 0.08 : 0.11) * lv, 0.12)
+  const band = filt(ctx, 'bandpass', 5000, 0.9)
+  glide(band.frequency, t, 6200, 2300, 0.07)
+  chain(src(ctx, 'white', t, 0.09), band, shape(ctx, t, [[0, 0], [0.005, 0.8], [0.07, 0, 'x']]), v.out)
+  v.until(click(ctx, v.out, t + 0.068, { f: 1700, q: 2, dur: 0.008, level: 0.9 }))
+  return 0.1
+}
+
+// A guitar string, plucked: Karplus–Strong, worked out once per pitch into a
+// buffer (a feedback loop of delay nodes cannot be shorter than 128 samples,
+// which would leave the upper strings out of reach).
+const strings = new WeakMap()
+function string(ctx, f) {
+  let set = strings.get(ctx)
+  if (!set) strings.set(ctx, (set = new Map()))
+  if (set.has(f)) return set.get(f)
+  const sr = ctx.sampleRate
+  const buf = ctx.createBuffer(1, Math.round(sr * 1.8), sr)
+  const d = buf.getChannelData(0)
+  // The string is a loop of n samples; averaging each with the one before it
+  // adds half a sample, so it rings at sr / (n + 0.5).
+  const n = Math.max(2, Math.round(sr / f - 0.5))
+  const line = new Float32Array(n)
+  // The pluck: a burst of noise, softened so the string starts round, with
+  // nothing left over that would sit off zero.
+  let prev = 0
+  let mean = 0
+  for (let i = 0; i < n; i++) mean += line[i] = prev = 0.5 * prev + 0.5 * (Math.random() * 2 - 1)
+  mean /= n
+  for (let i = 0; i < n; i++) line[i] -= mean
+  // Each pass round the loop darkens the tone (the averaging) and loses a
+  // little, so that it has died away by `ring` seconds: low strings ring longer.
+  const ring = f < 160 ? 2.4 : 1.7
+  const loss = Math.pow(0.001, 1 / (f * ring))
+  let last = 0
+  let max = 0
+  for (let i = 0, p = 0; i < d.length; i++, p = (p + 1) % n) {
+    const cur = line[p]
+    line[p] = loss * 0.5 * (cur + last)
+    last = cur
+    d[i] = cur
+    max = Math.max(max, Math.abs(cur))
+  }
+  const tail = Math.round(sr * 0.2)
+  for (let i = 0; i < d.length; i++) {
+    d[i] /= max || 1
+    if (i > d.length - tail) d[i] *= (d.length - i) / tail
+  }
+  set.set(f, buf)
+  return buf
+}
+
+function pluck(ctx, bus, t, lv, { f = GUITAR[1], level = 1 } = {}) {
+  const v = voice(ctx, bus, 0.07 * level * lv, 0.4, 70)
+  const s = ctx.createBufferSource()
+  s.buffer = string(ctx, f)
+  s.start(Math.max(0, t))
+  chain(s, filt(ctx, 'lowpass', 3400, 0.5), v.out)
+  v.until(s)
+  return 1.8
+}
+
+// The needles: two small clicks, one against the other.
+function knit(ctx, bus, t, lv) {
+  const v = voice(ctx, bus, 0.25 * lv, 0.1)
+  click(ctx, v.out, t, { f: 3600, q: 7, dur: 0.012, level: 1 })
+  v.until(click(ctx, v.out, t + 0.07, { f: 3100, q: 7, dur: 0.012, level: 0.8 }))
+  return 0.1
+}
+
+// A page turning: paper brightening as it lifts, dulling as it falls, and a
+// soft flap as it lands.
+function page(ctx, bus, t, lv, { dur = 0.65 } = {}) {
+  const v = voice(ctx, bus, 0.07 * lv, 0.22)
+  const band = filt(ctx, 'bandpass', 1400, 0.9)
+  band.frequency.setValueAtTime(1200, t)
+  band.frequency.linearRampToValueAtTime(4300, t + dur * 0.45)
+  band.frequency.linearRampToValueAtTime(1700, t + dur)
+  chain(
+    src(ctx, 'white', t, dur),
+    band,
+    shape(ctx, t, [[0, 0], [0.05, 0.3], [dur * 0.3, 0.55], [dur * 0.5, 0.3], [dur * 0.75, 0.45], [dur, 0, 'x']]),
+    v.out,
+  )
+  const flap = src(ctx, 'pink', t + dur - 0.05, 0.12)
+  chain(flap, filt(ctx, 'lowpass', 650, 0.7), shape(ctx, t + dur - 0.05, [[0, 0], [0.008, 0.7], [0.1, 0, 'x']]), v.out)
+  v.until(flap)
+  return dur + 0.1
+}
+
+// A key typed: a short click with a little body under it.
+function type(ctx, bus, t, lv, { x } = {}) {
+  const v = voice(ctx, bus, 0.16 * lv, 0.08)
+  const out = side(ctx, v, x)
+  click(ctx, out, t, { f: 2300 + Math.random() * 1000, q: 3, dur: 0.011, level: 1 })
+  const body = osc(ctx, 'sine', 290 + Math.random() * 70, t, 0.03)
+  chain(body, shape(ctx, t, [[0, 0], [0.0015, 0.45], [0.025, 0, 'x']]), out)
+  v.until(body)
+  return 0.04
+}
+
+// Enter: the long key, deeper.
+function enter(ctx, bus, t, lv, { x } = {}) {
+  const v = voice(ctx, bus, 0.15 * lv, 0.12)
+  const out = side(ctx, v, x)
+  click(ctx, out, t, { f: 1500, q: 2.5, dur: 0.014, level: 1 })
+  const body = osc(ctx, 'sine', 240, t, 0.07)
+  body.frequency.exponentialRampToValueAtTime(130, t + 0.05)
+  chain(body, shape(ctx, t, [[0, 0], [0.002, 0.8], [0.06, 0, 'x']]), out)
+  v.until(body)
+  return 0.08
+}
+
+// A line printed in the terminal: the faintest blip.
+function line(ctx, bus, t, lv) {
+  const v = voice(ctx, bus, 0.05 * lv, 0.1)
+  const o = osc(ctx, 'triangle', [A5, B5, D6][Math.floor(Math.random() * 3)], t, 0.03)
+  chain(o, shape(ctx, t, [[0, 0], [0.002, 0.6], [0.025, 0, 'x']]), v.out)
+  v.until(o)
+  return 0.04
+}
+
+// The page gliding to a section: air moving past, down or up.
+function swish(ctx, bus, t, lv, { up = false } = {}) {
+  const v = voice(ctx, bus, 0.2 * lv, 0.3)
+  const band = filt(ctx, 'bandpass', 900, 0.9)
+  glide(band.frequency, t, up ? 500 : 2400, up ? 2400 : 500, 0.34)
+  chain(src(ctx, 'pink', t, 0.38), band, shape(ctx, t, [[0, 0], [0.13, 0.6], [0.36, 0, 'x']]), v.out)
+  return 0.4
+}
+
+const KIT = { hover, press, open, close, select, copy, download, reveal, count, stack, fan, move, card, pluck, knit, page, type, enter, line, swish }
+
+/** Builds a guitar string's buffer ahead of time (sound.js does this while idle). */
+export const tune = (ctx, f) => void string(ctx, f)
+export { GUITAR as NOTES } from './guitar.js'
+
+export const CUES = { strike, kernel, service, part, up, rise, print, photo, down, strip, ui, probe, ...KIT }
 
 // ---- The player --------------------------------------------------------------
 
 // Cues that come in quick runs: never closer than this. Lines that print in
 // one frame after a stall are spread out to this pace, and past three or so
 // the rest are dropped, so a burst ticks rather than rattles.
-const SPACED = { kernel: 0.05, service: 0.05, part: 0.045, probe: 0.11 }
+const SPACED = {
+  kernel: 0.05,
+  service: 0.05,
+  part: 0.045,
+  probe: 0.11,
+  hover: 0.06,
+  press: 0.03,
+  type: 0.03,
+  line: 0.035,
+  card: 0.05,
+  knit: 0.06,
+  move: 0.08,
+  select: 0.04,
+  stack: 0.12,
+  pluck: 0.02,
+  fan: 0.07,
+}
 // A cue asked for late (the sound was still loading, or the browser still
 // unlocking it after a click) plays whole if it is no later than this...
 const WHOLE = { strike: LATE, photo: 0.3, up: 0.25, down: 0.2, ui: 0.3, rise: 0, print: 0, strip: 0 }
@@ -620,19 +1028,22 @@ export function createEngine(ctx, to = ctx.destination) {
   let last = {}
   // Cues sound into a layer of the bus. Hushing fades the layer out and opens
   // a new one, so what was sounding stops without a click while the next cue
-  // is already free to start.
-  const open = () => {
+  // is already free to start. The rest of the page has a layer of its own,
+  // which the hero's hush leaves alone.
+  const fresh = () => {
     const dry = gain(ctx, 1)
     const wet = gain(ctx, 1)
     dry.connect(bus.dry)
     wet.connect(bus.wet)
     return { dry, wet, direct: bus.direct }
   }
-  let layer = open()
+  let layer = fresh()
+  const site = fresh()
   return {
-    play(name, opts, late = 0) {
+    /** `onPage`: a sound of the rest of the page, not of the hero's opening. */
+    play(name, opts, late = 0, onPage = false) {
       const cue = CUES[name]
-      const level = LEVELS[name] ?? 1
+      const level = (LEVELS[name] ?? 1) * (KIT[name] ? LEVELS.sfx : 1)
       if (!cue || !level) return 0
       const skip = late > (WHOLE[name] ?? 0.12) ? late : 0
       if (skip && !JOINED[name]) return 0
@@ -644,7 +1055,7 @@ export function createEngine(ctx, to = ctx.destination) {
         if (next > t + 0.12) return 0
         t = last[name] = Math.max(t, next)
       }
-      const dur = cue(ctx, layer, t, level, opts, skip)
+      const dur = cue(ctx, onPage ? site : layer, t, level, opts, skip)
       return dur ? t - ctx.currentTime + dur : 0
     },
     /** Stops whatever is sounding, in a few tens of milliseconds. */
@@ -665,7 +1076,7 @@ export function createEngine(ctx, to = ctx.destination) {
       }
       timer.connect(dry)
       timer.start(now + fade * 4)
-      layer = open()
+      layer = fresh()
       last = {}
     },
     /**

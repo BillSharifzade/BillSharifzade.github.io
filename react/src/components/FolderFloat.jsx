@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
+import { sfx } from '../audio/sound.js';
 import './FolderFloat.css';
 
 // A skills folder holding one sheet per skill. Hover it (tap it on a touch
@@ -228,6 +229,15 @@ export default function FolderFloat({ label, icon, items, arrangements = [], fav
   const pointer = useRef('');
   const listId = useId();
   const n = items.length;
+  // Heard as it opens and closes; not on the first render.
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    const box = rootRef.current?.getBoundingClientRect();
+    const x = box ? (box.left + box.width / 2) / window.innerWidth : 0.5;
+    sfx('fan', { n, x, shut: !open });
+  }, [open, n]);
   const pills = arrange(items, widths, room, arrangements);
 
   // While open, the area the pills cover belongs to the folder, so the mouse
@@ -356,6 +366,7 @@ export default function FolderFloat({ label, icon, items, arrangements = [], fav
         <button
           type="button"
           className="folder-float__trigger"
+          data-sound="own"
           aria-expanded={open}
           aria-controls={listId}
           aria-label={`${label} skills${favourite ? ', favourite' : ''}`}

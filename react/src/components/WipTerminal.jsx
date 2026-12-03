@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { wipProjects } from '../data/wip.js'
 import { CV_FORMATS, downloadCv } from '../data/cvFormats.js'
 import { usePauseHidden } from '../utils/usePauseOffscreen.js'
+import { sfx } from '../audio/sound.js'
 import './WipTerminal.css'
 
 // Powering the terminal off and on swaps the stage's class.
@@ -358,6 +359,7 @@ export default function WipTerminal() {
       if (streamRef.current !== st) return
       const e = entries[st.i++]
       append([e.line])
+      sfx('line')
       if (st.i >= entries.length) {
         streamRef.current = null
         busyRef.current = false
@@ -639,10 +641,16 @@ export default function WipTerminal() {
         timers.push(setTimeout(() => {
           setInput(cmd.slice(0, i + 1))
           setSel(i + 1)
+          sfx('type')
         }, 260 + i * 150))
       })
       const submitAt = 260 + cmd.length * 150 + 420
-      timers.push(setTimeout(() => submit(cmd), submitAt))
+      timers.push(
+        setTimeout(() => {
+          sfx('enter')
+          submit(cmd)
+        }, submitAt)
+      )
       timers.push(setTimeout(hint, submitAt + 2600))
     }
     const io = new IntersectionObserver(

@@ -8,6 +8,7 @@ import { SIGNAL_LOGO } from '../data/signalLogo.js'
 import { ICON_PATHS } from '../data/icons.js'
 import { CHARACTERS as RAMP } from '../utils/asciiGrid.js'
 import './Connect.css'
+import { sfx } from '../audio/sound.js'
 
 const EMAIL = channels.find((c) => c.label === 'Email')
 const OTHERS = channels.filter((c) => c !== EMAIL)
@@ -350,6 +351,7 @@ export default function Connect() {
       area.remove()
     }
     setCopied(true)
+    sfx('copy')
     clearTimeout(copyTimer.current)
     copyTimer.current = setTimeout(() => setCopied(false), 2000)
     if (!reduced()) {

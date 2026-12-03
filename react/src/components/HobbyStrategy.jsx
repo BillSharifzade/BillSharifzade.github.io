@@ -2,6 +2,8 @@ import { Fragment, memo, useEffect, useReducer, useRef, useState } from 'react'
 import { ICON_PATHS } from '../data/icons.js'
 import { watchCover } from './hobby/watchCover.js'
 import { KING_HUNT, replay, squareXY } from '../data/kingHunt.js'
+import { sfx } from '../audio/sound.js'
+import { heardHere, useLoopSounds } from './hobby/useLoopSounds.js'
 import './HobbyStrategy.css'
 
 // ---- Strategy & Play: a famous king hunt replayed, and a hand of cards -----
@@ -23,6 +25,28 @@ import './HobbyStrategy.css'
 
 const GAME = replay(KING_HUNT)
 const LAST = GAME.frames.length - 1
+
+// What each move sounds like: a capture knocks the taken piece first, a check
+// rings, the mate rings on.
+const taken = (frame) => frame.gone.filter(Boolean).length
+const MOVE_SOUND = GAME.frames.map((frame, i) =>
+  i ? { capture: taken(frame) > taken(GAME.frames[i - 1]), check: !!frame.check && !frame.mate, mate: frame.mate } : null
+)
+// A piece is heard as it lands: its slide (0.34 s, easing out) is mostly done by then.
+const LANDS = 230
+// The hand's loop (HobbyStrategy.css, 11 s): it fans out, the cards turn over
+// one after another, turn back, and gather. Times in ms from the loop's start.
+const HAND_LOOP = {
+  clock: '.deck-slot',
+  name: 'deck-fan',
+  loop: 11000,
+  plan: [
+    [660, 'fan', { n: 5 }],
+    ...[0, 1, 2, 3, 4].map((i) => [2310 + i * 130, 'card']),
+    ...[0, 1, 2, 3, 4].map((i) => [8030 + i * 130, 'card', { soft: true }]),
+    [9240, 'fan', { n: 5, shut: true }],
+  ],
+}
 
 // How long each position stays up, in ms.
 const WAIT = { ready: 90, start: 1700, move: 1250, brilliant: 2300, mate: 4800, fade: 420, set: 90 }
@@ -398,6 +422,16 @@ export function StrategyArt() {
   const ref = useRef(null)
   const { ply, phase } = useGame(ref)
   const frame = GAME.frames[ply]
+
+  useEffect(() => {
+    if (phase !== 'play' || !ply) return undefined
+    const t = setTimeout(() => {
+      if (heardHere(ref.current)) sfx('move', MOVE_SOUND[ply])
+    }, LANDS)
+    return () => clearTimeout(t)
+  }, [ply, phase])
+
+  useLoopSounds(ref, HAND_LOOP)
 
   return (
     <div ref={ref} className="hobby-bg hobby-bg--strategy" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
+import { sfx } from '../audio/sound.js';
 
 import './StrokeText.css';
 
@@ -71,6 +72,18 @@ function playOnScroll(el, play) {
     cancelAnimationFrame(frame);
     if (waiting.delete(el) && !waiting.size) stopWatching();
   };
+}
+
+// A title drawn where the visitor can see it is heard; titles passed on the
+// way down a long jump all start at once, and only one of them sounds.
+let lastHeard = -1e9;
+function hearDrawing(el, opts) {
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return;
+  const now = performance.now();
+  if (now - lastHeard < 1500) return;
+  lastHeard = now;
+  sfx('reveal', opts);
 }
 
 const DEFAULT_TEXT = 'Draw Attention';
@@ -241,7 +254,10 @@ const StrokeText = ({
     } else {
       timeline = build();
       if (trigger === 'scroll') {
-        cancelScroll = playOnScroll(root, () => timeline?.play(0));
+        cancelScroll = playOnScroll(root, () => {
+          timeline?.play(0);
+          hearDrawing(root, { n: charCount, stagger, draw: drawDuration, fill: drawSpan + fillDelay });
+        });
       } else {
         timeline.play(0);
       }

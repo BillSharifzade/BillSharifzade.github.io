@@ -34,29 +34,29 @@ const NODES = [
     id: 'axum',
     name: 'axum',
     host: true,
-    value: '47k rps',
-    sub: 'p99 3 ms',
-    p99: 3,
+    value: '2.6k rps',
+    sub: 'p99 33 ms',
+    p99: 33,
     source: 'TEK Electrical Marketplace',
-    detail: 'product pages at ~47,000 requests a second, p99 3 ms (release build on Arch, 64 connections).',
+    detail: 'signed-in pages with prices worked out per account, straight from Postgres: ~2,600 requests a second, p99 33 ms (release build, 16 cores, 64 connections).',
   },
   {
     id: 'cache',
     name: 'moka',
-    value: '30k rps',
-    sub: 'p99 14 ms',
-    p99: 14,
+    value: '37k rps',
+    sub: 'p99 4 ms',
+    p99: 4,
     source: 'TEK Electrical Marketplace',
-    detail: 'catalogue listings through a moka response cache: ~30,000 requests a second, p99 14 ms.',
+    detail: 'catalogue pages for guests, from a moka response cache: ~37,500 requests a second, p99 3.9 ms.',
   },
   {
     id: 'ledger',
     name: 'ledger',
-    value: '3.2k tx/s',
-    sub: 'p99 95 ms',
-    p99: 95,
+    value: '1.9k tx/s',
+    sub: 'p99 50 ms',
+    p99: 50,
     source: 'Payment System',
-    detail: 'a double-entry Postgres ledger: ~3,200 transfers a second at p99 95 ms (64 senders, one machine), 0 errors in ~180,000 posts.',
+    detail: 'a double-entry Postgres ledger: ~1,870 transfers a second at p99 50 ms on a 4-vCPU VM, every run checked against the ledger, 0 failed requests.',
   },
   {
     id: 'stream',
@@ -127,8 +127,8 @@ const PRINT_AFTER = 900
 const SERVICES = [
   ['Mounted', '/skills', 'Rust, Linux, Go, Python, C, Zig', []],
   ['Started', 'apiweave.service', '6 protocols, 297 tests', ['api']],
-  ['Started', 'tek.service', '1,000+ electricians, ~47k rps', ['axum', 'cache']],
-  ['Started', 'payment-system.service', 'alpha, ~3,200 tx/s', ['ledger', 'stream']],
+  ['Started', 'tek.service', '1,000+ electricians, ~37k rps cached', ['axum', 'cache']],
+  ['Started', 'payment-system.service', 'alpha, ~1,870 tx/s verified', ['ledger', 'stream']],
   ['Started', 'competency-matrix.service', '25+ companies', []],
   ['Started', 'screenx.service', '10+ companies, AI-written tests', []],
   ['Started', 'smart-city.service', '50–70× faster', []],
@@ -478,9 +478,9 @@ const Fetch = memo(function Fetch({ upFor }) {
           ['OS', 'Arch Linux'],
           ['Kernel', 'lirust, pure Rust (WIP)'],
           ['Uptime', upFor],
-          ['Running', '70+ projects'],
+          ['Running', `${liveSites.length}+ sites in production`],
           ['Load', `${building} builds in progress`],
-          ['Users', '30+ companies'],
+          ['Users', '1,000+ electricians · 25+ companies'],
           ['Packages', 'apiweave · 6 protocols'],
         ].map(([k, v], i) => (
           <div key={k} style={{ '--i': i }}>
@@ -1052,6 +1052,7 @@ export default function Hero({ contentRef, onContact }) {
                 key={n.id}
                 type="button"
                 className="hx-node cursor-target"
+                data-sound="own"
                 style={{ gridArea: n.id }}
                 ref={(node) => {
                   nodeRefs.current[n.id] = node

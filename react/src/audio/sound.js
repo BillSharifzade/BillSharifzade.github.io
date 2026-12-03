@@ -1,6 +1,8 @@
 /**
- * The hero's sound, as the hero sees it: `cue(name)` at its events, `hush()`
- * on a reboot, `setShown()` as it comes and goes from view. The synth itself
+ * The site's sound. The hero calls `cue(name)` at its events, `hush()` on a
+ * reboot and `setShown()` as it comes and goes from view; the rest of the page
+ * calls `sfx(name)` (a window opening, a figure counting), and pointing,
+ * pressing and typing anywhere are heard through listeners set up here. The synth itself
  * (engine.js) is imported once the page is quiet, or at once where the browser
  * already allows sound, and the AudioContext is made the first time the
  * browser lets the page play: never before, so a refusal prints nothing.
@@ -57,6 +59,7 @@ let sleepTimer = 0
 let openTimer = 0
 let frame = 0
 let status = 'none'
+let debug = false // localStorage 'sound-debug': every sound is logged to the console
 const played = new Set()
 const watchers = new Set()
 const meters = new Set()
@@ -108,11 +111,14 @@ export function start() {
   })
   try {
     wanted = localStorage.getItem(KEY) !== 'off'
+    debug = localStorage.getItem('sound-debug') !== null
   } catch {
     /* storage blocked: sound is on, as by default */
   }
   publish()
-  if (!AC || still || !wanted) return
+  if (!AC) return
+  listen()
+  if (still || !wanted) return
   arm()
   // Where the browser allows sound now, the synth is fetched straight away:
   // the strike is 420 ms off and must not wait for it. Otherwise it comes
@@ -263,8 +269,9 @@ function build() {
   engine = lib.createEngine(ctx, out)
   flush()
   // The noise the cues are cut from, a colour per quiet moment, so the first
-  // strike does not stop to make it.
+  // strike does not stop to make it; then the guitar's strings.
   lib.COLOURS.forEach((colour) => idle(() => lib.warm(ctx, colour)))
+  Object.values(lib.NOTES).forEach((f) => idle(() => lib.tune(ctx, f)))
 }
 
 /** Starts fetching the synth now: the switch is about to be pressed. */
@@ -291,11 +298,12 @@ export function cue(name, opts, at = performance.now()) {
   play(name, opts, Math.max(0, (performance.now() - at) / 1000))
 }
 
-function play(name, opts, late) {
+function play(name, opts, late, onPage = false) {
   // The switch's blip sounds past the master, so it never lifts the mute:
   // "off" is heard while everything else fades.
   wake(name !== 'ui')
-  const dur = engine.play(name, opts, late)
+  const dur = engine.play(name, opts, late, onPage)
+  if (debug) console.debug('[sound]', name, dur ? 'played' : 'skipped', opts ?? '')
   if (!dur) return
   if (late < 0.3) played.add(name)
   busyUntil = Math.max(busyUntil, performance.now() + dur * 1000)
@@ -306,7 +314,20 @@ function play(name, opts, late) {
 function flush() {
   if (lock !== 'open' || !engine || !held.length) return
   const now = performance.now()
-  for (const [name, opts, at] of held.splice(0)) if (wanted && shown) play(name, opts, (now - at) / 1000)
+  // The switch's blip is heard wherever the switch was pressed (the header's
+  // is far from the hero).
+  for (const [name, opts, at] of held.splice(0)) if (wanted && (shown || name === 'ui')) play(name, opts, (now - at) / 1000)
+}
+
+/**
+ * Something happened on the page (not in the hero's opening): `name` is one of
+ * engine.js's page sounds. Heard anywhere on the page while sound is on; never
+ * held for later, since a late click is worse than none.
+ */
+export function sfx(name, opts) {
+  if (!started || still || !AC || !wanted || lock !== 'open' || !engine) return
+  if (document.hidden) return
+  play(name, opts, 0, true)
 }
 
 /** Stops whatever is sounding now; the next cue plays as usual. */
@@ -346,11 +367,16 @@ function rest(after) {
   )
 }
 
-/** The hero is on screen and its tab visible; off, it falls silent. */
+/**
+ * The hero is on screen and its tab visible; off, its opening falls silent.
+ * The rest of the page keeps its sounds.
+ */
 export function setShown(on) {
   if (shown === on) return
   shown = on
-  if (!on) silence()
+  if (on) return
+  hush()
+  rest(IDLE)
 }
 
 /** The switch was pressed. Returns the new status. */
@@ -374,7 +400,8 @@ export function toggle() {
   publish()
   // Inside the click: the gesture that unlocks.
   unlock(true)
-  cue('ui', { on: true })
+  if (lock === 'open' && engine) play('ui', { on: true }, 0)
+  else if (lock === 'opening' || !engine) held.push(['ui', { on: true }, performance.now()])
   return status
 }
 
@@ -385,6 +412,97 @@ function save(on) {
   } catch {
     /* storage blocked: the choice lasts as long as the page */
   }
+}
+
+// ---- Pointing, pressing, typing ------------------------------------------------
+// Heard on anything a visitor can use, from one set of listeners on the page:
+// a component needs nothing to sound like the rest. `data-sound="off"` on an
+// element (or around it) keeps it quiet; `data-sound="own"` leaves its hover
+// and focus to the component (a tab that plays its note as it is pointed at),
+// and only its press is heard from here.
+
+const USABLE =
+  'a[href],button:not([disabled]),[role="button"],[role="tab"],[role="option"],[role="menuitem"],' +
+  '[role="switch"],summary,select,input:not([type="hidden"]):not([disabled]),textarea,[data-sound-hover]'
+
+let listening = false
+let over = null // what the mouse is on
+let scrolledAt = -1e9
+let touchedAt = -1e9
+let pointedAt = -1e9
+
+const usable = (target) => (target instanceof Element ? target.closest(USABLE) : null)
+const quiet = (el) => el.closest('[data-sound="off"]') !== null
+const own = (el) => el.closest('[data-sound="own"]') !== null
+
+function listen() {
+  if (listening) return
+  listening = true
+  const opts = { capture: true, passive: true }
+  window.addEventListener('pointerover', onOver, opts)
+  window.addEventListener('pointerdown', onDown, opts)
+  window.addEventListener('click', onClick, opts)
+  window.addEventListener('keydown', onKey, opts)
+  window.addEventListener('input', onInput, opts)
+  window.addEventListener('focusin', onFocus, opts)
+  // Content sliding under a still mouse is not the visitor pointing at it.
+  window.addEventListener('scroll', () => (scrolledAt = performance.now()), opts)
+}
+
+function onOver(e) {
+  if (e.pointerType !== 'mouse') return
+  const el = usable(e.target)
+  if (el === over) return
+  over = el
+  if (!el || quiet(el) || own(el) || performance.now() - scrolledAt < 160) return
+  sfx('hover', { x: e.clientX / innerWidth })
+}
+
+function onDown(e) {
+  pointedAt = performance.now()
+  // A finger may be starting a scroll: a tap is heard on its click instead.
+  if (e.pointerType === 'touch') {
+    touchedAt = pointedAt
+    return
+  }
+  if (e.button === 0) pressed(e.target, e.clientX / innerWidth)
+}
+
+function onClick(e) {
+  if (performance.now() - touchedAt < 1000) pressed(e.target, e.clientX / innerWidth)
+}
+
+function pressed(target, x) {
+  const el = usable(target)
+  // The switch is heard through its own blip.
+  if (!el || quiet(el) || el.closest('[data-sound-switch]')) return
+  sfx('press', { x })
+}
+
+function onKey(e) {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  const el = document.activeElement
+  if (!(el instanceof Element) || quiet(el)) return
+  // Typing is heard from what the field receives (onInput: a phone's keyboard
+  // sends no usable keys), Enter from the key.
+  if (el.matches('input,textarea,[contenteditable]')) {
+    if (e.key === 'Enter' && !e.isComposing) sfx('enter')
+    return
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && usable(el) && !el.closest('[data-sound-switch]')) sfx('press')
+}
+
+function onInput(e) {
+  const el = e.target
+  if (!(el instanceof Element) || quiet(el) || !el.matches('input,textarea,[contenteditable]')) return
+  sfx('type')
+}
+
+// The keyboard's focus arriving somewhere: the hover's tick, softer.
+function onFocus(e) {
+  const el = e.target
+  if (!(el instanceof Element) || quiet(el) || own(el) || performance.now() - pointedAt < 400) return
+  if (el.matches(':focus-visible')) sfx('hover', { soft: true })
 }
 
 // ---- The switch's equalizer ------------------------------------------------------

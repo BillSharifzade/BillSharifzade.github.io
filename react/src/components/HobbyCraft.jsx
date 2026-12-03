@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { NUT, SADDLE, STRINGS } from './hobby/craftStage.js'
 import { useFigure } from './hobby/useFigure.js'
+import { useLoopSounds } from './hobby/useLoopSounds.js'
+import { GUITAR } from '../audio/guitar.js'
 import './HobbyCraft.css'
 
 // ---- Craft & Sound: a guitar played, and a scarf growing row by row ---------
@@ -21,9 +23,30 @@ const RINGS = STRINGS.map(([atSaddle, atNut], string) => ({
   '--lean': `${Math.atan2(atNut - atSaddle, NUT - SADDLE).toFixed(5)}rad`,
 }))
 
+// Both loops are 7.2 s (HobbyCraft.css). A string is heard the moment its
+// blur flashes on, read off its keyframes, so the CSS stays the one score;
+// the needle makes a stitch every 1/13 of the loop, at the bottom of its dip.
+const LOOP = 7200
+const STITCHES = Array.from({ length: 13 }, (_, k) => [Math.round((3.85 + k * 7.69) * 72), 'knit'])
+function score(root) {
+  const plan = [...STITCHES]
+  root.querySelectorAll('.craft-ring').forEach((ring, string) => {
+    const frames = ring.getAnimations?.()[0]?.effect?.getKeyframes?.() ?? []
+    let was = 0
+    for (const frame of frames) {
+      const level = Number(frame.opacity ?? 0)
+      if (level >= 0.5 && was < 0.5) plan.push([Math.round(frame.computedOffset * LOOP), 'pluck', { f: GUITAR[string], level }])
+      was = level
+    }
+  })
+  return plan
+}
+const SOUNDS = { clock: '.craft-ring--0', name: 'craft-string-0', loop: LOOP, plan: score }
+
 export function CraftArt() {
   const ref = useRef(null)
   useFigure(ref, loadPainters)
+  useLoopSounds(ref, SOUNDS)
   return (
     <div className="hobby-bg hobby-bg--craft" aria-hidden="true" ref={ref}>
       <div className="craft-stage">

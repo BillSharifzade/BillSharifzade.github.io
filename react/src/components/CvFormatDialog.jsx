@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon.jsx'
 import { CV_BASENAME, CV_FORMATS, downloadCv } from '../data/cvFormats.js'
+import { sfx } from '../audio/sound.js'
 import { CHARACTERS as RAMP, hash12 } from '../utils/asciiGrid.js'
 import './CvFormatDialog.css'
 
@@ -197,6 +198,7 @@ function CvWindow({ closing, onClose, onDownloaded, onGone }) {
   // It lets them go as soon as it starts closing, not once it has faded.
   useEffect(() => {
     if (closing) return undefined
+    sfx('open')
     const prevFocus = document.activeElement
     linksRef.current[0]?.focus({ preventScroll: true })
     const onKey = (e) => {
@@ -243,6 +245,7 @@ function CvWindow({ closing, onClose, onDownloaded, onGone }) {
   // animation that never ends (a stylesheet that didn't load).
   useEffect(() => {
     if (!closing) return undefined
+    sfx('close')
     if (reduced()) {
       calls.current.onGone()
       return undefined
@@ -285,12 +288,20 @@ function CvWindow({ closing, onClose, onDownloaded, onGone }) {
   function handlePick(e, f, i) {
     e.preventDefault()
     if (picked) return
+    const r = e.currentTarget.getBoundingClientRect()
+    sfx('download', { x: (r.left + r.width / 2) / window.innerWidth })
     downloadCv(f)
     setActive(i)
     setPicked(f.id)
   }
 
-  const point = (i) => !picked && setActive(i)
+  // Pointing at a format (or moving to it with the arrows) shows it; its note
+  // is the sound of the move.
+  const point = (i) => {
+    if (picked || i === active) return
+    sfx('select', { i })
+    setActive(i)
+  }
 
   return (
     <div
@@ -332,6 +343,7 @@ function CvWindow({ closing, onClose, onDownloaded, onGone }) {
                   <a
                     ref={(el) => (linksRef.current[i] = el)}
                     className="cv-row"
+                    data-sound="own"
                     href={f.href}
                     download={f.file}
                     data-active={i === active || undefined}

@@ -1,14 +1,14 @@
 import { useRef } from 'react'
 import { useFigure } from './hobby/useFigure.js'
+import { useLoopSounds } from './hobby/useLoopSounds.js'
 import './HobbyWords.css'
 
-// ---- Words & Thought: a book of poems by candlelight, and an hourglass ------
+// ---- Words & Thought: a book of poems by candlelight -------------------------
 //
-// The pages, the candle and the hourglass's glass and frame are painted once
-// (hobby/wordsPaint.js, loaded when the card comes near). What moves is laid
-// over them: the line typed onto the right-hand page, the leaf that turns it
-// over, the sand running through the glass and the glass turned over in its
-// turn, and the flame with the light it throws.
+// The pages and the candle are painted once (hobby/wordsPaint.js, loaded when
+// the card comes near). What moves is laid over them: the line typed onto the
+// right-hand page, the leaf that turns it over, and the flame with the light
+// it throws.
 
 const loadPainters = () => import('./hobby/wordsPaint.js')
 
@@ -60,9 +60,22 @@ function LeafPart({ part, at, back }) {
   )
 }
 
+// The loop is 13 s (HobbyWords.css): the first line typed from 5% to 22% of
+// it, a letter a step, the second from 27% to 43%, and the leaf turned over
+// from 74% to 86%. Times in ms.
+const LOOP = 13000
+const keys = (from, to, n) => Array.from({ length: n }, (_, k) => [Math.round((from + ((to - from) * (k + 1)) / n) * 130), 'type'])
+const SOUNDS = {
+  clock: '.book-shade',
+  name: 'book-shade',
+  loop: LOOP,
+  plan: [...keys(5, 22, LINES[0].length), [Math.round(25.5 * 130), 'enter'], ...keys(27, 43, LINES[1].length), [9620, 'page', { dur: 1.4 }]],
+}
+
 export function WordsArt() {
   const ref = useRef(null)
   useFigure(ref, loadPainters)
+  useLoopSounds(ref, SOUNDS)
   return (
     <div className="hobby-bg hobby-bg--words" aria-hidden="true" ref={ref}>
       <div className="words-stage">
@@ -105,27 +118,6 @@ export function WordsArt() {
             <span className="book-live">
               <Typed live />
             </span>
-          </div>
-        </div>
-
-        {/* After the book: turned over, it is lifted in front of it. */}
-        <div className="hourglass">
-          <span className="hg-shadow" />
-          <div className="hg-body">
-            <canvas data-paint="hourglass" data-layer="back" />
-            <span className="hg-bulb hg-bulb--top">
-              <i className="hg-sand hg-top" />
-            </span>
-            <span className="hg-bulb hg-bulb--bottom">
-              <span className="hg-stream">
-                <i />
-              </span>
-              <i className="hg-pile" />
-              <span className="hg-full">
-                <i className="hg-sand" />
-              </span>
-            </span>
-            <canvas data-paint="hourglass" data-layer="front" />
           </div>
         </div>
 

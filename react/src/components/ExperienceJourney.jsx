@@ -7,6 +7,7 @@ import technohubLogo from '../assets/technohub.png'
 import tagLogo from '../assets/tag.png'
 import foundersLogo from '../assets/founder_school.png'
 import Icon from './Icon.jsx'
+import { sfx } from '../audio/sound.js'
 import MintakaMark from './MintakaMark.jsx'
 import './ExperienceJourney.css'
 
@@ -153,6 +154,7 @@ function ExperienceJourney() {
   const sizeRef = useRef(null)
 
   function toggle(index) {
+    sfx(expanded.has(index) ? 'close' : 'open', { soft: true })
     setExpanded((prev) => {
       const next = new Set(prev)
       if (next.has(index)) next.delete(index)

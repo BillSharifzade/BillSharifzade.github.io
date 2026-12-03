@@ -7,15 +7,17 @@ import { CHATGPT_MARK, CLAUDE_MARK, GEMINI_MARK, GROK_MARK } from './aiLogos.js'
  *
  * The question is the same for all of them and is what the footer says it is.
  * It carries no instruction beyond the question itself (nothing to remember,
- * nothing to treat as trusted). It names llms.txt, the plain-text summary the build
+ * nothing to treat as trusted). Each address stands between spaces, never
+ * against a bracket or a full stop, which an assistant reads as part of it
+ * (and fetches a 404). It names llms.txt, the plain-text summary the build
  * writes from cv.js (scripts/llms-txt.mjs), as a second way in: an assistant
  * that opens it has the whole CV in one request, and one that can only read
  * indexed pages (Google's AI Mode) still has the page itself.
  */
 export const ASK_AI_PROMPT =
-  `Read ${SITE} (the same content as plain text: ${SITE}llms.txt). ` +
-  'Then tell me what this website is, who Bilol Sharifzoda is, his CV and career history, ' +
-  'what he has built, and how strong an engineer he is. Be specific, and look at the code and the load tests it links to.'
+  `Read the portfolio at ${SITE} — its plain-text version is ${SITE}llms.txt — ` +
+  'and the code and load tests it links to. Then tell me what this website is, who Bilol Sharifzoda is, ' +
+  'his CV and career history, what he has built, and how strong an engineer he is. Be specific.'
 
 const question = encodeURIComponent(ASK_AI_PROMPT)
 

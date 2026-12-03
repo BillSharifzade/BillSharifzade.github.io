@@ -21,10 +21,12 @@ import { SpadeIcon, StrategyArt } from './components/HobbyStrategy.jsx'
 import { CraftArt } from './components/HobbyCraft.jsx'
 import { WordsArt } from './components/HobbyWords.jsx'
 import DownloadCvButton from './components/DownloadCvButton.jsx'
+import SoundToggle from './components/SoundToggle.jsx'
 import ScrollStack, { ScrollStackItem } from './components/ScrollStack.jsx'
 import WipTerminal from './components/WipTerminal.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import { useHydrated } from './utils/useHydrated.js'
+import { sfx } from './audio/sound.js'
 import { usePauseOffscreen } from './utils/usePauseOffscreen.js'
 import './index.css'
 
@@ -52,8 +54,15 @@ const showcaseProjects = projects.map((p) => ({
   icons: resolveIcons(p.icons),
 }))
 
+// A hobby card landing on the one below it (the first only stops).
+const landed = (i) => {
+  if (i > 0) sfx('stack')
+}
+
 function scrollToTarget(target) {
   if (!target) return
+  const y = target.getBoundingClientRect().top
+  if (Math.abs(y - 90) > 40) sfx('swish', { up: y < 0 })
   const lenis = typeof window !== 'undefined' ? window.__appLenis : null
   if (lenis) {
     lenis.scrollTo(target, { offset: -90, duration: 1.2 })
@@ -113,16 +122,25 @@ function SiteNav({ navRef }) {
             </a>
           ))}
           <DownloadCvButton />
+          <SoundToggle />
         </div>
-        <button
-          className="hamburger-menu"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-controls="mobileNavLinks"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <Icon name={menuOpen ? 'times' : 'bars'} />
-        </button>
+        {/* Phones: the sound switch beside the menu button (the links above
+            are hidden there). */}
+        <div className="nav-tools">
+          <SoundToggle />
+          <button
+            className="hamburger-menu"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-controls="mobileNavLinks"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              sfx(menuOpen ? 'close' : 'open', { soft: true })
+              setMenuOpen((open) => !open)
+            }}
+          >
+            <Icon name={menuOpen ? 'times' : 'bars'} />
+          </button>
+        </div>
       </div>
       {/* inert keeps the off-canvas drawer out of the tab order and out of the
           accessibility tree while it is translated off-screen. */}
@@ -314,7 +332,7 @@ function App() {
       <section id="hobbies" className="section">
         <div className="container">
           <SectionTitle text="Beyond the Code" />
-          <ScrollStack className="hobbies-stack" useWindowScroll={true}>
+          <ScrollStack className="hobbies-stack" useWindowScroll={true} onPin={landed}>
             <ScrollStackItem itemClassName="hobby-card">
               <span className="hobby-word" aria-hidden="true">Cosmos</span>
               <div className="hobby-content">

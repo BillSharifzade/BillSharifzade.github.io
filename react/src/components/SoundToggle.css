@@ -1,0 +1,90 @@
+/* The header's sound switch: a round button holding the hero's four bars. */
+.sound-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    transition:
+        border-color 0.25s ease,
+        background-color 0.25s ease,
+        transform 0.25s ease;
+}
+
+.sound-toggle:hover {
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.06);
+    transform: translateY(-1px);
+}
+
+.sound-toggle:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.sound-toggle__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 13px;
+}
+
+.sound-toggle__bars i {
+    display: block;
+    width: 2px;
+    height: 100%;
+    border-radius: 1px;
+    background: currentColor;
+    transform-origin: 50% 100%;
+    transition:
+        transform 0.3s ease,
+        opacity 0.3s ease;
+}
+
+/* At rest, on: a still equalizer. */
+.sound-toggle__bars i:nth-child(1) {
+    transform: scaleY(0.45);
+}
+
+.sound-toggle__bars i:nth-child(2) {
+    transform: scaleY(0.85);
+}
+
+.sound-toggle__bars i:nth-child(3) {
+    transform: scaleY(0.6);
+}
+
+.sound-toggle__bars i:nth-child(4) {
+    transform: scaleY(0.32);
+}
+
+/* Moving with the sound: the levels are written in per frame. */
+.sound-toggle__bars[data-live] i {
+    transition: none;
+}
+
+.sound-toggle[data-state='waiting'] .sound-toggle__bars i {
+    opacity: 0.45;
+}
+
+.sound-toggle[data-state='off'] {
+    color: #8a8a8a;
+}
+
+.sound-toggle[data-state='off'] .sound-toggle__bars i {
+    transform: scaleY(0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sound-toggle,
+    .sound-toggle__bars i {
+        transition: none;
+    }
+}

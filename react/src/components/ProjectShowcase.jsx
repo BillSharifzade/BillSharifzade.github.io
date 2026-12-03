@@ -2,9 +2,10 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Icon from './Icon.jsx'
 import ProjectImpact from './ProjectImpact.jsx'
-import { projectImpact } from '../data/projectImpact.js'
+import { projectImpact, impactSources } from '../data/projectImpact.js'
 import { liveSites } from '../data/liveSites.js'
 import { usePauseHidden } from '../utils/usePauseOffscreen.js'
+import { sfx } from '../audio/sound.js'
 import './ProjectShowcase.css'
 
 const GITHUB = 'github.com/BillSharifzade/'
@@ -80,6 +81,8 @@ export default function ProjectShowcase({ projects }) {
   usePauseHidden(rootRef, '.pshow__panel', PANEL_STATE)
 
   const select = (i, focus) => {
+    if (i !== active) sfx('select', { i })
+    if (win !== 'open') sfx('open')
     if (i !== active) setImpact(null)
     setActive(i)
     setWin('open')
@@ -96,6 +99,7 @@ export default function ProjectShowcase({ projects }) {
   // Maximise morphs the window where the browser can (a view transition),
   // and simply switches elsewhere.
   const toggleMax = () => {
+    sfx(max ? 'close' : 'open', { soft: true })
     const swap = () => flushSync(() => setMax((m) => !m))
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (document.startViewTransition && !reduced) document.startViewTransition(swap)
@@ -103,19 +107,27 @@ export default function ProjectShowcase({ projects }) {
   }
 
   const putAway = (state) => {
+    sfx('close')
     if (max) setMax(false)
     setWin(state)
     // The button pressed is about to be hidden: move focus to what replaces it.
     requestAnimationFrame(() => (state === 'min' ? dockRef : reopenRef).current?.focus({ preventScroll: true }))
   }
 
+  const reopen = () => {
+    sfx('open')
+    setWin('open')
+  }
+
   const openImpact = (i, e) => {
     const r = e.currentTarget.getBoundingClientRect()
+    sfx('open', { x: (r.left + r.width / 2) / window.innerWidth })
     setImpact({ index: i, open: true, origin: { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
   }
 
   const closeImpact = () => {
     const i = impact?.index
+    sfx('close')
     setImpact((cur) => (cur ? { ...cur, open: false } : cur))
     // The button is inert until the project is back; focus it once it is.
     requestAnimationFrame(() => impactRefs.current[i]?.focus({ preventScroll: true }))
@@ -183,6 +195,7 @@ export default function ProjectShowcase({ projects }) {
               aria-controls={`${uid}-panel-${i}`}
               tabIndex={i === active ? 0 : -1}
               className={`pshow__tab${p ? '' : ' pshow__tab--live'}`}
+              data-sound="own"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse' && win === 'open') select(i)
               }}
@@ -305,6 +318,17 @@ export default function ProjectShowcase({ projects }) {
                     <a className="pshow__link" href={p.href} target="_blank" rel="noopener noreferrer">
                       <Icon name="github" /> Open {p.repo}
                     </a>
+                    {impactSources[p.repo] && (
+                      <a
+                        className="pshow__link"
+                        href={impactSources[p.repo].href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={impactSources[p.repo].text}
+                      >
+                        <Icon name="gauge-high" /> {impactSources[p.repo].label}
+                      </a>
+                    )}
                     {p.site && (
                       <a className="pshow__link" href={p.site} target="_blank" rel="noopener noreferrer">
                         <Icon name="globe" /> Visit the site
@@ -394,7 +418,7 @@ export default function ProjectShowcase({ projects }) {
           </p>
           <p className="pshow__empty-dim">[process {current ? current.repo : 'live'} exited]</p>
           <p className="pshow__empty-dim">Pick a project on the left, or</p>
-          <button ref={reopenRef} type="button" className="pshow__reopen" onClick={() => setWin('open')}>
+          <button ref={reopenRef} type="button" className="pshow__reopen" onClick={reopen}>
             <Icon name="rotate" /> Reopen {current ? current.repo : 'live sites'}
           </button>
         </div>
@@ -403,7 +427,7 @@ export default function ProjectShowcase({ projects }) {
           type="button"
           className="pshow__dock"
           inert={win !== 'min'}
-          onClick={() => setWin('open')}
+          onClick={reopen}
         >
           <span className="pshow__dock-win" aria-hidden="true" />
           <span>

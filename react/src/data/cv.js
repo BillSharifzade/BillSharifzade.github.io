@@ -192,7 +192,7 @@ export const projects = [
       'Marketplace and corporate website for the electrical-equipment supplier \u0422\u042d\u041a (tec.tj): a Rust/Axum API with '
       + 'per-account discount and cashback rules, multi-axis product variants with their own URLs and stock, cart '
       + 'estimates in Excel, B2B invoicing, a manager panel, catalogue import from 1C exports, and CRM, 1C and e-mail '
-      + 'delivery through a transactional outbox. Catalogue listings serve ~30,000 rps (p99 14 ms) in load tests.',
+      + 'delivery through a transactional outbox. In load tests: ~37,500 rps cached, ~2,600 rps priced per account (p99 33 ms).',
   },
   {
     name: 'Mintaka Studio & Lab',

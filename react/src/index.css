@@ -436,6 +436,16 @@ nav.scrolled {
     transform: translateX(-50%) translateY(0);
 }
 
+/* The menu button and, on phones, the sound switch beside it. On wider
+   screens neither shows, and the wrapper takes no room. */
+.nav-tools {
+    display: contents;
+}
+
+.nav-tools .sound-toggle {
+    display: none;
+}
+
 .hamburger-menu {
     display: none;
     background: none;
@@ -465,6 +475,19 @@ nav.scrolled {
 
     .hamburger-menu {
         display: block;
+    }
+
+    .nav-tools {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    /* Above the open menu, like the menu button. */
+    .nav-tools .sound-toggle {
+        display: inline-flex;
+        position: relative;
+        z-index: 1002;
     }
 
     .mobile-nav-links {

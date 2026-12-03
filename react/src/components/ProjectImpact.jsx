@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 import { impactSources } from '../data/projectImpact.js'
+import { sfx } from '../audio/sound.js'
 import './ProjectImpact.css'
 
 // Where the six cells go, in order (see data/projectImpact.js).
@@ -206,6 +207,12 @@ export default function ProjectImpact({ project, cells, open, origin, onClose, b
   useEffect(() => {
     if (open) backRef.current?.focus({ preventScroll: true })
   }, [open, backRef])
+
+  // The figures count up as the view opens (see CountUp's delay), heard once.
+  const counts = cells.some((cell) => cell.kind === 'metric')
+  useEffect(() => {
+    if (open && counts && !reducedMotion()) sfx('count', { delay: 0.26 })
+  }, [open, counts])
 
   // Cursor light: positions are relative to each cell.
   const frame = useRef(0)

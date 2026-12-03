@@ -53,7 +53,8 @@ const ScrollStack = ({
   rotationAmount = 0,
   blurAmount = 0,
   useWindowScroll = false,
-  onStackComplete
+  onStackComplete,
+  onPin
 }) => {
   const scrollerRef = useRef(null);
   const stackCompletedRef = useRef(false);
@@ -62,6 +63,10 @@ const ScrollStack = ({
   const cardsRef = useRef([]);
   const lastTransformsRef = useRef(new Map());
   const isUpdatingRef = useRef(false);
+  // Which cards were pinned last frame, and where the page was: a card that
+  // pins on the way down has just landed on the stack.
+  const pinnedRef = useRef([]);
+  const lastScrollRef = useRef(null);
   // Where the cards and the stack's end sit in the page. They only move when
   // the layout does, so they are read then and not on every scroll frame
   // (where the reads would also wait on the transforms just written).
@@ -130,6 +135,8 @@ const ScrollStack = ({
     isUpdatingRef.current = true;
 
     const { scrollTop, containerHeight } = getScrollData();
+    const lastScroll = lastScrollRef.current;
+    lastScrollRef.current = scrollTop;
     const stackPositionPx = parsePercentage(stackPosition, containerHeight);
     const scaleEndPositionPx = parsePercentage(scaleEndPosition, containerHeight);
 
@@ -170,6 +177,8 @@ const ScrollStack = ({
 
       let translateY = 0;
       const isPinned = scrollTop >= pinStart && scrollTop <= pinEnd;
+      if (pinnedRef.current[i] === false && isPinned && lastScroll !== null && scrollTop > lastScroll) onPin?.(i);
+      pinnedRef.current[i] = isPinned;
 
       if (isPinned) {
         translateY = scrollTop - cardTop + stackPositionPx + itemStackDistance * i;
@@ -223,6 +232,7 @@ const ScrollStack = ({
     rotationAmount,
     blurAmount,
     onStackComplete,
+    onPin,
     calculateProgress,
     parsePercentage,
     getScrollData,
