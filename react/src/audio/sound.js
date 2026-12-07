@@ -443,6 +443,7 @@ function listen() {
   window.addEventListener('pointerdown', onDown, opts)
   window.addEventListener('click', onClick, opts)
   window.addEventListener('keydown', onKey, opts)
+  window.addEventListener('keyup', onKeyUp, opts)
   window.addEventListener('input', onInput, opts)
   window.addEventListener('focusin', onFocus, opts)
   // Content sliding under a still mouse is not the visitor pointing at it.
@@ -479,23 +480,49 @@ function pressed(target, x) {
   sfx('press', { x })
 }
 
+// Text fields sound like a mechanical keyboard: each key as it goes down and
+// as it comes back up, known by its place on the board. A phone's keyboard
+// sends no usable keys, so there the field's input is heard instead, the key
+// going down and coming up in one.
+const FIELD =
+  'textarea,[contenteditable]:not([contenteditable="false"]),input:not([type]),input[type="text"],' +
+  'input[type="search"],input[type="email"],input[type="url"],input[type="tel"],input[type="password"],input[type="number"]'
+const TYPED = new Set(['insertText', 'insertCompositionText', 'insertLineBreak', 'insertParagraph', 'deleteContentBackward', 'deleteContentForward'])
+const keysDown = new Set() // heard going down, not yet up
+let keyedAt = -1e9
+
 function onKey(e) {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   const el = document.activeElement
   if (!(el instanceof Element) || quiet(el)) return
-  // Typing is heard from what the field receives (onInput: a phone's keyboard
-  // sends no usable keys), Enter from the key.
-  if (el.matches('input,textarea,[contenteditable]')) {
-    if (e.key === 'Enter' && !e.isComposing) sfx('enter')
+  if (el.matches(FIELD)) {
+    // An input method composing sends no real keys: what it types is heard instead.
+    if (e.isComposing || e.keyCode === 229 || e.key === 'Unidentified') return
+    keyedAt = performance.now()
+    // A key held down repeats without moving.
+    if (e.repeat) return
+    keysDown.add(e.code || e.key)
+    sfx(e.key === 'Enter' ? 'enter' : 'type', { code: e.code, key: e.key })
     return
   }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if ((e.key === 'Enter' || e.key === ' ') && usable(el) && !el.closest('[data-sound-switch]')) sfx('press')
+}
+
+function onKeyUp(e) {
+  if (keysDown.delete(e.code || e.key)) sfx('release', { code: e.code, key: e.key })
 }
 
 function onInput(e) {
   const el = e.target
-  if (!(el instanceof Element) || quiet(el) || !el.matches('input,textarea,[contenteditable]')) return
-  sfx('type')
+  if (!(el instanceof Element) || quiet(el) || !el.matches(FIELD)) return
+  // Its key was heard already (or is held down, repeating); a paste is not typing.
+  if (performance.now() - keyedAt < 150 || (e.inputType && !TYPED.has(e.inputType))) return
+  const key = e.inputType?.startsWith('delete')
+    ? 'Backspace'
+    : e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph'
+      ? 'Enter'
+      : (e.data ?? '').slice(-1)
+  sfx(key === 'Enter' ? 'enter' : 'type', { key, hold: 0.06 + Math.random() * 0.03 })
 }
 
 // The keyboard's focus arriving somewhere: the hover's tick, softer.

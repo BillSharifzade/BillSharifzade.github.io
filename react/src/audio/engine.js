@@ -49,7 +49,8 @@ export const LEVELS = {
   pluck: 1, // a guitar string
   knit: 1, // the needles
   page: 1, // a page turning
-  type: 1, // a key typed
+  type: 1, // a key going down, in the terminal
+  release: 1, // ...and coming back up
   enter: 1, // Enter, in the terminal
   line: 1, // a line printed in the terminal
   swish: 1, // the page gliding to a section
@@ -939,28 +940,146 @@ function page(ctx, bus, t, lv, { dur = 0.65 } = {}) {
   return dur + 0.1
 }
 
-// A key typed: a short click with a little body under it.
-function type(ctx, bus, t, lv, { x } = {}) {
-  const v = voice(ctx, bus, 0.16 * lv, 0.08)
-  const out = side(ctx, v, x)
-  click(ctx, out, t, { f: 2300 + Math.random() * 1000, q: 3, dur: 0.011, level: 1 })
-  const body = osc(ctx, 'sine', 290 + Math.random() * 70, t, 0.03)
-  chain(body, shape(ctx, t, [[0, 0], [0.0015, 0.45], [0.025, 0, 'x']]), out)
-  v.until(body)
-  return 0.04
+// ---- The terminal's keyboard ----------------------------------------------
+// A mechanical keyboard: lubed linear switches under thick caps, so a key goes
+// down with a short, low knock (the cap meeting the plate, the case ringing
+// under it) and comes back up with a lighter tick. A key is known by where it
+// sits on the board (KeyboardEvent.code), so it sounds the same every time, a
+// key on the left is heard a little to the left, and the long keys (space,
+// Enter, Backspace, Shift) sound lower and land twice: once at each end of the
+// bar that keeps them level.
+
+// An ANSI board, row by row: each key's code, and its width when it isn't 1.
+const BOARD = [
+  'Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal Backspace:2',
+  'Tab:1.5 KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft BracketRight Backslash:1.5',
+  'CapsLock:1.75 KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon Quote Enter:2.25',
+  'ShiftLeft:2.25 KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma Period Slash ShiftRight:2.75',
+  'ControlLeft:1.25 MetaLeft:1.25 AltLeft:1.25 Space:6.25 AltRight:1.25 MetaRight:1.25 ContextMenu:1.25 ControlRight:1.25',
+]
+const KEYS = {}
+BOARD.forEach((row, r) => {
+  let x = 0
+  for (const key of row.split(' ')) {
+    const [code, width = '1'] = key.split(':')
+    const w = Number(width)
+    KEYS[code] = { r, x: x + w / 2, w }
+    x += w
+  }
+})
+// The arrows, to the right of the 15 widths above.
+Object.assign(KEYS, {
+  ArrowUp: { r: 3, x: 16.5, w: 1 },
+  ArrowLeft: { r: 4, x: 15.5, w: 1 },
+  ArrowDown: { r: 4, x: 16.5, w: 1 },
+  ArrowRight: { r: 4, x: 17.5, w: 1 },
+})
+// A phone's keyboard says what it typed, not which key: the key it would be.
+const CHARS = { ' ': 'Space', ',': 'Comma', '.': 'Period', '/': 'Slash', ';': 'Semicolon', "'": 'Quote', '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', '\\': 'Backslash', '`': 'Backquote' }
+const LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM'
+
+// A number in [-1, 1], the same for the same name every time.
+function hash(name, salt) {
+  let h = 2166136261 ^ salt
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619)
+  return ((h >>> 0) / 4294967295) * 2 - 1
 }
 
-// Enter: the long key, deeper.
-function enter(ctx, bus, t, lv, { x } = {}) {
-  const v = voice(ctx, bus, 0.15 * lv, 0.12)
-  const out = side(ctx, v, x)
-  click(ctx, out, t, { f: 1500, q: 2.5, dur: 0.014, level: 1 })
-  const body = osc(ctx, 'sine', 240, t, 0.07)
-  body.frequency.exponentialRampToValueAtTime(130, t + 0.05)
-  chain(body, shape(ctx, t, [[0, 0], [0.002, 0.8], [0.06, 0, 'x']]), out)
-  v.until(body)
-  return 0.08
+// Where a key sits, and so how it sounds. Without a code (a phone, the
+// terminal typing by itself) the character stands in for the key; a letter of
+// another alphabet, and a key off this board (Escape, F5, Home), borrows a
+// Latin letter's place.
+function board(code = '', key = '') {
+  let name = KEYS[code] ? code : KEYS[key] ? key : null
+  if (!name) {
+    const c = key.length === 1 ? key : ''
+    if (/^[a-z]$/i.test(c)) name = 'Key' + c.toUpperCase()
+    else if (/^\d$/.test(c)) name = 'Digit' + c
+    else name = CHARS[c] ?? 'Key' + LETTERS[Math.floor(((hash(code || key, 3) + 1) / 2) * 25.99)]
+  }
+  const k = KEYS[name]
+  const a = hash(name, 1)
+  const b = hash(name, 2)
+  return {
+    w: k.w,
+    // Across a keyboard in front of you, not across the room.
+    pan: Math.max(-0.3, Math.min(0.3, ((k.x - 7.5) / 7.5) * 0.25)),
+    // The case's knock: lower for the long keys, and a little for the rows nearer you.
+    body: 300 * k.w ** -0.3 * (1 + 0.05 * a) * (1 - 0.025 * (k.r - 2)),
+    // The cap's click.
+    cap: 1750 * k.w ** -0.22 * (1 + 0.08 * b),
+    // How much longer it rings than a letter.
+    long: k.w ** 0.28,
+  }
 }
+
+// No two presses quite alike.
+const wob = (n) => 1 + (Math.random() * 2 - 1) * n
+
+// The cap landing: a tick, the plastic ringing, the case under it.
+function keyDown(ctx, out, t, k) {
+  click(ctx, out, t, { f: 4300 * wob(0.05), q: 0.9, dur: 0.003, level: 0.4 })
+  click(ctx, out, t, { f: k.cap * wob(0.025), q: 3.5, dur: 0.03 * k.long, level: 1.1 })
+  click(ctx, out, t, { f: k.cap * 1.7 * wob(0.03), q: 7, dur: 0.018 * k.long, level: 0.35 })
+  const body = osc(ctx, 'sine', k.body * 1.3, t, 0.09 * k.long)
+  body.frequency.exponentialRampToValueAtTime(k.body * wob(0.02), t + 0.012)
+  chain(body, shape(ctx, t, [[0, 0], [0.0012, 0.42], [0.075 * k.long, 0, 'x']]), out)
+  chain(src(ctx, 'brown', t, 0.07 * k.long), filt(ctx, 'bandpass', k.body * 2.2, 1.3), shape(ctx, t, [[0, 1], [0.05 * k.long, 0, 'x']]), out)
+  // A long key's bar: its far end lands a moment later, softer and lower.
+  if (k.w >= 2) {
+    const at = t + 0.0035 + 0.0007 * k.w
+    click(ctx, out, at, { f: k.cap * 0.78, q: 4, dur: 0.026 * k.long, level: 0.4 })
+    chain(src(ctx, 'brown', at, 0.06), filt(ctx, 'bandpass', k.body * 1.6, 1.2), shape(ctx, at, [[0, 0.5], [0.05, 0, 'x']]), out)
+  }
+  return { node: body, dur: 0.09 * k.long }
+}
+
+// The key coming back up: the stem against the top of its housing.
+function keyUp(ctx, out, t, k) {
+  click(ctx, out, t, { f: 5600 * wob(0.05), q: 1.1, dur: 0.002, level: 0.3 })
+  click(ctx, out, t, { f: k.cap * 1.3 * wob(0.03), q: 5, dur: 0.016, level: 0.62 })
+  const tick = osc(ctx, 'sine', k.body * 1.8, t, 0.035)
+  chain(tick, shape(ctx, t, [[0, 0], [0.001, 0.22], [0.03, 0, 'x']]), out)
+  if (k.w >= 2) click(ctx, out, t + 0.003, { f: k.cap * 1.05, q: 5, dur: 0.012, level: 0.3 })
+  return { node: tick, dur: 0.04 }
+}
+
+// The way out for one key: its level (a touch different each time) and its
+// place across the board.
+function keyVoice(ctx, bus, lv, k, wet, boost = 1) {
+  const v = voice(ctx, bus, 0.12 * lv * boost * wob(0.12), wet, 70)
+  const out = pan(ctx, k.pan)
+  out.connect(v.out)
+  return { v, out }
+}
+
+// A key going down. `hold`: when nothing will say the key came back up (the
+// terminal typing by itself, a phone's keyboard), it does so that many
+// seconds later.
+function type(ctx, bus, t, lv, { code, key, hold, boost } = {}) {
+  const k = board(code, key)
+  const { v, out } = keyVoice(ctx, bus, lv, k, 0.06, boost)
+  const d = keyDown(ctx, out, t, k)
+  if (!hold) {
+    v.until(d.node)
+    return d.dur
+  }
+  const u = keyUp(ctx, out, t + hold, k)
+  v.until(hold + u.dur > d.dur ? u.node : d.node)
+  return Math.max(d.dur, hold + u.dur)
+}
+
+// ...and coming back up, when the keyboard says so.
+function release(ctx, bus, t, lv, { code, key } = {}) {
+  const k = board(code, key)
+  const { v, out } = keyVoice(ctx, bus, lv, k, 0.05)
+  const u = keyUp(ctx, out, t, k)
+  v.until(u.node)
+  return u.dur
+}
+
+// Enter: the long key on the right, struck a little harder: it runs the command.
+const enter = (ctx, bus, t, lv, opts = {}) => type(ctx, bus, t, lv, { ...opts, code: 'Enter', boost: 1.3 })
 
 // A line printed in the terminal: the faintest blip.
 function line(ctx, bus, t, lv) {
@@ -980,7 +1099,7 @@ function swish(ctx, bus, t, lv, { up = false } = {}) {
   return 0.4
 }
 
-const KIT = { hover, press, open, close, select, copy, download, reveal, count, stack, fan, move, card, pluck, knit, page, type, enter, line, swish }
+const KIT = { hover, press, open, close, select, copy, download, reveal, count, stack, fan, move, card, pluck, knit, page, type, release, enter, line, swish }
 
 /** Builds a guitar string's buffer ahead of time (sound.js does this while idle). */
 export const tune = (ctx, f) => void string(ctx, f)
@@ -1000,7 +1119,8 @@ const SPACED = {
   probe: 0.11,
   hover: 0.06,
   press: 0.03,
-  type: 0.03,
+  type: 0.018,
+  release: 0.018,
   line: 0.035,
   card: 0.05,
   knit: 0.06,

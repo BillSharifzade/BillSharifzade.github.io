@@ -641,13 +641,13 @@ export default function WipTerminal() {
         timers.push(setTimeout(() => {
           setInput(cmd.slice(0, i + 1))
           setSel(i + 1)
-          sfx('type')
+          sfx('type', { key: ch, hold: 0.07 + Math.random() * 0.03 })
         }, 260 + i * 150))
       })
       const submitAt = 260 + cmd.length * 150 + 420
       timers.push(
         setTimeout(() => {
-          sfx('enter')
+          sfx('enter', { hold: 0.1 })
           submit(cmd)
         }, submitAt)
       )
