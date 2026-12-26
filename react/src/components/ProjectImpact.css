@@ -309,6 +309,7 @@
 
 .pimpact__cell--metric .pimpact__note {
   font-size: 0.86rem;
+  text-wrap: balance;
 }
 
 /* A field of points behind a figure: a texture, not a count. */
@@ -701,6 +702,11 @@
   .pimpact__cell--metric,
   .pimpact__cell--potential {
     min-height: 150px;
+  }
+
+  /* Keeps a figure with a long note clear of the icon above it. */
+  .pimpact__dots-row {
+    padding-top: 22px;
   }
 
   .pimpact__cell--fanout {

@@ -89,8 +89,8 @@ function ClientOnly({ children }) {
   return useHydrated() ? children : null
 }
 
-// The header and the phone drawer. The drawer's state lives here, so opening
-// it re-renders the header alone.
+// The header and the drawer that replaces its links on phones and tablets. The
+// drawer's state lives here, so opening it re-renders the header alone.
 function SiteNav({ navRef }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -124,8 +124,8 @@ function SiteNav({ navRef }) {
           <DownloadCvButton />
           <SoundToggle />
         </div>
-        {/* Phones: the sound switch beside the menu button (the links above
-            are hidden there). */}
+        {/* Phones and tablets: the sound switch beside the menu button (the
+            links above are hidden there). */}
         <div className="nav-tools">
           <SoundToggle />
           <button

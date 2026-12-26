@@ -436,8 +436,8 @@ nav.scrolled {
     transform: translateX(-50%) translateY(0);
 }
 
-/* The menu button and, on phones, the sound switch beside it. On wider
-   screens neither shows, and the wrapper takes no room. */
+/* The menu button and, on phones and tablets, the sound switch beside it. On
+   wider screens neither shows, and the wrapper takes no room. */
 .nav-tools {
     display: contents;
 }
@@ -461,12 +461,15 @@ nav.scrolled {
 }
 
 @media (max-width: 768px) {
-    nav {
-        padding: 18px 20px;
-    }
-
     .section-title {
         font-size: 2rem;
+    }
+}
+
+/* The row of links needs about 1150px; below that the menu button takes over. */
+@media (max-width: 1150px) {
+    nav {
+        padding: 18px 20px;
     }
 
     .nav-links {
@@ -499,7 +502,7 @@ nav.scrolled {
         position: fixed;
         top: 0;
         right: 0;
-        width: 70%;
+        width: min(70%, 420px);
         height: 100vh;
         height: 100dvh;
         overflow-y: auto;
