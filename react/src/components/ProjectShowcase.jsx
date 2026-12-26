@@ -2,8 +2,10 @@ import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Icon from './Icon.jsx'
 import ProjectImpact from './ProjectImpact.jsx'
+import RustPrograms from './RustPrograms.jsx'
 import { projectImpact, impactSources } from '../data/projectImpact.js'
 import { liveSites } from '../data/liveSites.js'
+import { rustPrograms } from '../data/rustPrograms.js'
 import { usePauseHidden } from '../utils/usePauseOffscreen.js'
 import { sfx } from '../audio/sound.js'
 import './ProjectShowcase.css'
@@ -11,6 +13,17 @@ import './ProjectShowcase.css'
 const GITHUB = 'github.com/BillSharifzade/'
 const PROFILE = 'https://github.com/BillSharifzade'
 const SITE_REPO = `${PROFILE}/BillSharifzade.github.io`
+
+// The entries below the projects, which open a list instead of one project.
+// `star` is where "Leave a star" goes while the entry is open.
+const SETS = [
+  {
+    id: 'rust',
+    name: 'Ten programs in Rust',
+    star: { href: `${PROFILE}?tab=repositories&language=rust`, text: 'the one you like most' },
+  },
+  { id: 'live', name: 'Live sites', star: { href: SITE_REPO, text: 'this site' } },
+]
 
 const host = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
@@ -50,7 +63,8 @@ const Mark = ({ d }) => (
 /**
  * Selected projects as a repository browser: an index of repos on the left,
  * and on the right a window with the chosen one's screenshots, stack, summary
- * and link. The last entry opens a window of live sites instead.
+ * and link. The last two entries open a list instead: ten programs in Rust,
+ * and the live sites.
  *
  * The window behaves like one. Close and minimise put it away until a project
  * is picked again, maximise gives it the whole width, and "Impact" turns its
@@ -64,7 +78,8 @@ const Mark = ({ d }) => (
  * every project is its own card.
  */
 export default function ProjectShowcase({ projects }) {
-  const live = projects.length
+  const rust = projects.length
+  const live = rust + 1
   const [active, setActive] = useState(0)
   // open | min | closed: what the window buttons last did.
   const [win, setWin] = useState('open')
@@ -166,6 +181,9 @@ export default function ProjectShowcase({ projects }) {
   )
 
   const current = projects[active]
+  const set = SETS[active - rust]
+  const openName = current ? current.repo : `~/${set.id}`
+  const star = current ? { href: current.href, text: current.repo } : set.star
 
   return (
     <div
@@ -182,9 +200,9 @@ export default function ProjectShowcase({ projects }) {
           <span>~/projects</span> $ ls --sort=impact
         </p>
         <div className="pshow__index" role="tablist" aria-label="Projects" aria-orientation="vertical" onKeyDown={onKeyDown}>
-          {[...projects, null].map((p, i) => (
+          {[...projects, ...SETS].map((p, i) => (
             <button
-              key={p ? p.repo : 'live'}
+              key={p.repo ?? p.id}
               ref={(el) => {
                 tabRefs.current[i] = el
               }}
@@ -194,7 +212,7 @@ export default function ProjectShowcase({ projects }) {
               aria-selected={i === active}
               aria-controls={`${uid}-panel-${i}`}
               tabIndex={i === active ? 0 : -1}
-              className={`pshow__tab${p ? '' : ' pshow__tab--live'}`}
+              className={`pshow__tab${p.id ? ' pshow__tab--set' : ''}`}
               data-sound="own"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse' && win === 'open') select(i)
@@ -204,7 +222,7 @@ export default function ProjectShowcase({ projects }) {
               }}
               onClick={() => select(i)}
             >
-              {p ? (
+              {p.repo ? (
                 <>
                   <span className="pshow__tab-repo">{p.repo}</span>
                   <span className="pshow__tab-name">{p.name}</span>
@@ -214,10 +232,16 @@ export default function ProjectShowcase({ projects }) {
                 </>
               ) : (
                 <>
-                  <span className="pshow__tab-repo">~/live</span>
-                  <span className="pshow__tab-name">Live sites</span>
+                  <span className="pshow__tab-repo">~/{p.id}</span>
+                  <span className="pshow__tab-name">{p.name}</span>
                   <span className="pshow__tab-count" aria-hidden="true">
-                    <i /> {liveSites.length}+
+                    {p.id === 'live' ? (
+                      <>
+                        <i /> {liveSites.length}+
+                      </>
+                    ) : (
+                      rustPrograms.length
+                    )}
                   </span>
                 </>
               )}
@@ -225,12 +249,12 @@ export default function ProjectShowcase({ projects }) {
           ))}
         </div>
         <div className="pshow__side-foot">
-          <a className="pshow__side-link" href={current ? current.href : SITE_REPO} target="_blank" rel="noopener noreferrer">
+          <a className="pshow__side-link" href={star.href} target="_blank" rel="noopener noreferrer">
             <span className="pshow__side-ico" aria-hidden="true">
               <Icon name="star" />
             </span>
             <span>
-              Leave a star <small>{current ? current.repo : 'this site'}</small>
+              Leave a star <small>{star.text}</small>
             </span>
           </a>
           <a className="pshow__side-link" href={`${PROFILE}?tab=repositories`} target="_blank" rel="noopener noreferrer">
@@ -352,10 +376,27 @@ export default function ProjectShowcase({ projects }) {
         })}
 
         <article
+          id={`${uid}-panel-${rust}`}
+          role="tabpanel"
+          aria-labelledby={`${uid}-tab-${rust}`}
+          className="pshow__panel pshow__panel--list"
+          data-active={active === rust ? '' : undefined}
+          inert={active === rust && win !== 'open'}
+        >
+          {chrome(
+            <>
+              ~/rust <span className="pshow__path-tail">— {rustPrograms.length} programs, over 1,100 tests</span>
+            </>,
+            rust
+          )}
+          <RustPrograms />
+        </article>
+
+        <article
           id={`${uid}-panel-${live}`}
           role="tabpanel"
           aria-labelledby={`${uid}-tab-${live}`}
-          className="pshow__panel pshow__panel--live"
+          className="pshow__panel pshow__panel--list"
           data-active={active === live ? '' : undefined}
           inert={active === live && win !== 'open'}
         >
@@ -416,10 +457,10 @@ export default function ProjectShowcase({ projects }) {
           <p>
             <span>$</span> exit
           </p>
-          <p className="pshow__empty-dim">[process {current ? current.repo : 'live'} exited]</p>
+          <p className="pshow__empty-dim">[process {current ? current.repo : set.id} exited]</p>
           <p className="pshow__empty-dim">Pick a project on the left, or</p>
           <button ref={reopenRef} type="button" className="pshow__reopen" onClick={reopen}>
-            <Icon name="rotate" /> Reopen {current ? current.repo : 'live sites'}
+            <Icon name="rotate" /> Reopen {openName}
           </button>
         </div>
         <button
@@ -431,7 +472,7 @@ export default function ProjectShowcase({ projects }) {
         >
           <span className="pshow__dock-win" aria-hidden="true" />
           <span>
-            {current ? current.repo : '~/live'} <small>minimised · click to restore</small>
+            {openName} <small>minimised · click to restore</small>
           </span>
         </button>
       </div>

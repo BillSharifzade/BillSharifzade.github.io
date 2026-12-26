@@ -1,0 +1,128 @@
+/* The "~/rust" window. The list and its cards are the live sites' (see
+   .plive in ProjectShowcase.css); the map of the sky is its own. */
+
+.prust__note {
+  margin-left: auto;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.prust__sky {
+  position: relative;
+  height: 118px;
+  border: 1px solid var(--pshow-line);
+  border-radius: 12px;
+  /* The celestial equator, and a line every six hours. */
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.09)) 0 48.6% / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05)) 18.5% 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05)) 46.3% 0 / 1px 100% no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05)) 74.1% 0 / 1px 100% no-repeat;
+}
+
+.prust__star {
+  position: absolute;
+  width: 0;
+  height: 0;
+  color: var(--pshow-dim);
+  transition: color 0.2s ease;
+}
+
+.prust__star i {
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+  opacity: 0.8;
+  transition:
+    opacity 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.3s var(--pshow-ease);
+}
+
+/* Earth's shadow, not a star. */
+.prust__star--shadow i {
+  box-sizing: border-box;
+  border: 1px solid #ffffff;
+  background: none;
+  box-shadow: none;
+}
+
+.prust__star b {
+  position: absolute;
+  font-size: 0.6rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.prust__star--above b {
+  bottom: 9px;
+  transform: translateX(-50%);
+}
+
+.prust__star--below b {
+  top: 9px;
+  transform: translateX(-50%);
+}
+
+.prust__star--right b {
+  left: 9px;
+  transform: translateY(-50%);
+}
+
+.prust__sky[data-lit] .prust__star:not([data-lit]) i {
+  opacity: 0.35;
+}
+
+.prust__star[data-lit] {
+  color: #ffffff;
+}
+
+.prust__star[data-lit] i {
+  opacity: 1;
+  box-shadow: 0 0 18px 3px rgba(255, 255, 255, 0.75);
+  transform: scale(1.5);
+}
+
+.prust__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.prust .prust__proof {
+  color: var(--pshow-silver);
+  white-space: normal;
+}
+
+/* Too narrow for the names to keep clear of each other. */
+@media (max-width: 1000px) {
+  .prust__sky {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .plive__head:has(.prust__note) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .prust__note {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prust__star i {
+    transition: none;
+  }
+}

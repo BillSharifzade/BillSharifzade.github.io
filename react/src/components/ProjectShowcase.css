@@ -138,14 +138,17 @@
   fill: currentColor;
 }
 
-/* The live sites, set apart from the repos above them. */
-.pshow__tab--live {
-  margin-top: 8px;
+/* The lists, set apart from the repos above them. */
+.pshow__tab--set {
   border-style: dashed;
   border-color: rgba(255, 255, 255, 0.14);
 }
 
-.pshow__tab--live .pshow__tab-repo::before {
+.pshow__tab:not(.pshow__tab--set) + .pshow__tab--set {
+  margin-top: 8px;
+}
+
+.pshow__tab--set .pshow__tab-repo::before {
   content: '◉ ';
 }
 
@@ -825,7 +828,7 @@
     visibility 0s;
 }
 
-/* ---- Live sites --------------------------------------------------------- */
+/* ---- Lists: live sites and Rust programs (RustPrograms.css) ------------- */
 
 .plive {
   display: flex;
@@ -856,7 +859,7 @@
   list-style: none;
 }
 
-.pshow__panel--live[data-active] .plive__list li {
+.pshow__panel--list[data-active] .plive__list li {
   animation: plive-in 0.5s var(--pshow-ease) backwards;
   animation-delay: calc(0.1s + var(--k) * 0.045s);
 }
@@ -1141,7 +1144,7 @@
       visibility 0s;
   }
 
-  .pshow__panel--live[data-active] .plive__list li,
+  .pshow__panel--list[data-active] .plive__list li,
   .pshow__tab-count i::after,
   .plive__pulse::after,
   .plive__love .plive__mono .icon {

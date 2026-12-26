@@ -18,6 +18,7 @@ import {
 } from './src/data/cv.js'
 import { CV_FORMATS } from './src/data/cvFormats.js'
 import { MINTAKA } from './src/data/mintaka.js'
+import { rustPrograms } from './src/data/rustPrograms.js'
 import { SITE } from './src/data/site.js'
 import { renderLlmsTxt } from './scripts/llms-txt.mjs'
 
@@ -93,6 +94,10 @@ function renderFallback() {
     ${jobs}
     <h2>Selected Projects</h2>
     ${projs}
+    <h2>Ten Programs in Rust</h2>
+    <ul>${rustPrograms
+      .map((p) => `<li><a href="${esc(p.href)}">${esc(p.repo)}</a>: ${esc(p.blurb)} ${esc(p.proof)}.</li>`)
+      .join('')}</ul>
     <h2>Education</h2>
     <ul>${edu}</ul>
     <h2>Certifications</h2>

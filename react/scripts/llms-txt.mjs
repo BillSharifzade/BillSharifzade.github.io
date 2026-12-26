@@ -24,6 +24,7 @@ import {
 } from '../src/data/cv.js'
 import { CV_FORMATS } from '../src/data/cvFormats.js'
 import { projectImpact, impactSources } from '../src/data/projectImpact.js'
+import { rustPrograms } from '../src/data/rustPrograms.js'
 import { MINTAKA } from '../src/data/mintaka.js'
 import { SITE } from '../src/data/site.js'
 
@@ -83,6 +84,10 @@ function project(p) {
   return lines.join('\n')
 }
 
+function rustProgram(p) {
+  return `- **[${p.repo}](${p.href})** (${p.kind}): ${p.blurb} ${p.proof}.`
+}
+
 function certification(c) {
   return `- ${certLine(c)}${c.href ? ` (${c.href})` : ''}`
 }
@@ -121,6 +126,12 @@ ${experience.map(job).join('\n\n')}
 Ordered by impact. The figures are the ones the site shows in each project's Impact view.
 
 ${projects.map(project).join('\n\n')}
+
+## Ten programs in Rust
+
+Open source, each named after something in the sky. The figures come from each project's own documentation and were measured on one laptop.
+
+${rustPrograms.map(rustProgram).join('\n')}
 
 ## Education
 
