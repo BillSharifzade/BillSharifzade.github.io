@@ -51,7 +51,7 @@ export const experience = [
     desc: 'Founded and lead a software company building efficient, reliable, and secure solutions with polished UI/UX for B2C, B2B, and B2G across platforms, systems, and SaaS.',
     summary: 'Founding Mintaka made me answerable for every layer at once: architecture, delivery, clients and the team. It turned performance work into a discipline of measuring before changing anything, and taught me that building engineers matters as much as building software.',
     bullets: [
-      ['Performance engineering:', 'Refactored the platform for the state-owned enterprise Smart City, improving latency and throughput 50–70× — every change load-tested against production with Grafana k6.'],
+      ['Performance engineering:', 'Rebuilt the platform of the state-owned enterprise Smart City (dsc.tj) from WordPress and PHP to Python and FastAPI, improving latency and throughput 50–70× — every change load-tested against production with Grafana k6.'],
       ['Constrained environments:', 'Optimized architecture, payload sizes, and network behaviour for low-end Android devices and the unstable, low-bandwidth connections common across the region.'],
       ['Product breadth:', 'Deliver end-to-end software across platforms, systems, and SaaS for B2C, B2B, and B2G clients.'],
       ['Leadership:', 'Built the practices for communicating with business and government stakeholders, dividing work across the team, and raising every engineer’s technical level.'],
@@ -156,13 +156,13 @@ export const projects = [
     icons: ['siGo', 'siPostgresql', 'siReact', 'siTypescript'],
     stack: 'Go (chi) \u00b7 PostgreSQL \u00b7 React \u00b7 TypeScript',
     blurb:
-      'Multi-assessor scoring against a per-grade competency matrix, turning the resulting gaps into Individual '
-      + 'Development Plans with preceptor matching and predicted-improvement tracking.',
+      'Multi-assessor scoring against a per-grade competency matrix, with the resulting gaps '
+      + 'grouping people into shared training. The public code is the edition built for our own company.',
     desc:
       'Workforce development system for a large corporation: assessments scored by multiple assessors, a '
-      + 'competency matrix with per-grade and per-department minimum thresholds, and Individual Development '
-      + 'Plans generated from the resulting gaps \u2014 including preceptor matching and predicted-improvement '
-      + 'tracking. Built to stay extensible as competencies change.',
+      + 'competency matrix with per-grade and per-department minimum thresholds, and learning groups '
+      + 'formed from the gaps people share. Delivered to 25+ companies, each under its own brand; the public '
+      + 'code is the edition built for our own company.',
   },  {
     name: 'Recruitment Automation Platform',
     href: 'https://github.com/BillSharifzade/Rust-Screenx-HR-Automatization',

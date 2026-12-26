@@ -17,15 +17,15 @@
 //   stack     the project's logos (taken from the project itself)
 export const projectImpact = {
   HR_Progress: [
-    { kind: 'metric', label: 'Revenue', prefix: '$', value: 35, suffix: 'k+', note: 'every month', icon: 'chart-line', grid: true },
-    { kind: 'dots', label: 'In use at', count: 25, figure: '25+', note: 'companies', icon: 'building' },
+    { kind: 'metric', label: 'Revenue', prefix: '$', value: 35, suffix: 'k+', note: 'a month, earned by the company that runs it', icon: 'chart-line', grid: true },
+    { kind: 'dots', label: 'In use at', count: 25, figure: '25+', note: 'companies, each under its own brand', icon: 'building' },
     { kind: 'fact', label: 'Scoring', title: 'Many assessors', note: 'per review', icon: 'users' },
-    { kind: 'fact', label: 'Growth', title: 'Mentors matched', note: 'to every plan', icon: 'seedling' },
-    { kind: 'flow', label: 'How it works', steps: ['Assess', 'Gaps', 'Plan', 'Mentor', 'Track'] },
+    { kind: 'fact', label: 'Growth', title: 'Learning groups', note: 'from shared gaps', icon: 'seedling' },
+    { kind: 'flow', label: 'How it works', steps: ['Assess', 'Confirm', 'Gaps', 'Learning groups'] },
     { kind: 'stack', label: 'Built with' },
   ],
   'Rust-Screenx-HR-Automatization': [
-    { kind: 'metric', label: 'Revenue', prefix: '$', value: 10, suffix: 'k+', note: 'every month', icon: 'chart-line', grid: true },
+    { kind: 'metric', label: 'Revenue', prefix: '$', value: 10, suffix: 'k+', note: 'a month, earned by the company that runs it', icon: 'chart-line', grid: true },
     { kind: 'dots', label: 'In use at', count: 10, figure: '10+', note: 'companies', icon: 'building' },
     { kind: 'fact', label: 'Screening', title: 'AI-written tests', note: 'for every candidate', icon: 'microchip' },
     { kind: 'fact', label: 'Channels', title: 'ERP, bot, Mini App', note: 'one pipeline', icon: 'telegram' },
